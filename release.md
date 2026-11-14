@@ -55,9 +55,8 @@ A short release description can use this template:
 	- Creates binary file to make flashing need no software to allow any member needs to flash and easier for us if need to roll back
 6. (Optional) auto rename build files with name and version number so you don't have to do it manually each time. Project > Properties > C/C++ Build > Settings > Build Steps (Configuration: Release) in the Post-build steps > Command: 
 	```
-	arm-none-eabi-objcopy ${ProjName}.elf NAME-$(FW_VERSION).elf && arm-none-eabi-objcopy -O binary ${ProjName}.elf NAME-$(FW_VERSION).bin
+	arm-none-eabi-objcopy "$(BUILD_ARTIFACT_NAME).elf" "$(BUILD_ARTIFACT_NAME)-$(FW_VERSION).elf" && arm-none-eabi-objcopy -O binary "$(BUILD_ARTIFACT_NAME).elf" "$(BUILD_ARTIFACT_NAME)-$(FW_VERSION).bin"
 	```
-	Replace "NAME" right before FW_VERSION to the name you want or use `${ProjName}` for the project name. Add a description if you wish
 
 Note: this is already good by default just don't change it. Project Properties > C/C++ Build > Builder Settings "Generate Makefiles automatically"
 

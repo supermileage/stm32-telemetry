@@ -2,6 +2,7 @@
 #include "csv_file.hpp"
 #include "csv_format.h"
 #include "storage/storage.h"
+#include "version.h"
 
 #include "FreeRTOS.h"
 #include "queue.h"
@@ -93,7 +94,7 @@ FRESULT create_session_folder()
     unsigned number = 1U;
 
     do {
-        (void)std::snprintf(candidate, sizeof(candidate), "0:/LOGS/RUN%05u", number);
+        (void)std::snprintf(candidate, sizeof(candidate), "0:/LOGS/RUN%05u-%s", number, FW_VERSION);
         result = f_mkdir(candidate);
         ++number;
     } while (result == FR_EXIST);

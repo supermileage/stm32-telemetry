@@ -1,5 +1,7 @@
 #include "app.h"
 #include "main.h"
+#include <stdio.h>
+#include "version.h"
 #include "usart.h"
 #include "logging/logger.h"
 #include "sensors/gnss/gnss_task.h"
@@ -10,6 +12,9 @@
 
 void app_init(void) {
 	//one time
+	printf("Telemetry firwmare starting\r\n");
+	printf("%s\r\n", FW_VERSION);
+
 	i2c_bus_init_all();
 
 	//tasks

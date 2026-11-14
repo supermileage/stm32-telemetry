@@ -16,7 +16,7 @@ extern "C" {
 /** Sync about once per second. Scheduling and card latency can delay a sync. */
 #define LOGGER_SYNC_INTERVAL_MS 1000U
 
-#define LOGGER_PATH_SIZE 32U
+#define LOGGER_PATH_SIZE 64U
 
 /** Recording state returned by logger_get_status(). */
 typedef enum {
