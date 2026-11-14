@@ -40,6 +40,7 @@ static HAL_StatusTypeDef transfer_with_recovery(i2c_bus_t *i2c_bus, uint16_t dev
 
 	//attempt to read
 	if (try_transfer(i2c_bus->handle, device_address, direction, register_address, data, length) == HAL_OK) {
+		xSemaphoreGive(i2c_bus->mutex);
 		return HAL_OK;
 	}
 	//here if multiple attempts fail
