@@ -10,8 +10,8 @@ tasks send records to the logger instead.
 | Setting | Value | Meaning |
 | --- | --- | --- |
 | `_FS_REENTRANT` | 0 | No locking between tasks |
-| `_FS_LOCK` | 7 | Track up to seven open files or directories (need one per file, since all stay open) |
-| `_USE_LFN` | 0 | Names must fit the short 8.3 format |
+| `_FS_LOCK` | 0 | No limit on amount of open files at once |
+| `_USE_LFN` | 1 | Name can be long, 255 chars |
 | `_FS_NORTC` | 1 | Use a fixed date for file metadata |
 
 `GPS.CSV` uses one open-file slot. Increase `_FS_LOCK` if adding sensors will

@@ -147,7 +147,7 @@
 					<sourceEntries>
 						<entry excluding="Src/Backup|Inc/Backup" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
-						<entry excluding="option|drivers" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Lib/fatfs/src"/>
+						<entry excluding="option/syscall.c|option/ccsbcs.c|option/cc950.c|option/cc949.c|option/cc936.c|option/cc932.c|drivers" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Lib/fatfs/src"/>
 						<entry excluding="tests.c|example.c|.clusterfuzzlite" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Lib/minmea"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Lib/sd_spi/Core/Micro_SD"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares"/>
@@ -300,7 +300,7 @@
 					<sourceEntries>
 						<entry excluding="Src/Backup|Inc/Backup" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
-						<entry excluding="option|drivers" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Lib/fatfs/src"/>
+						<entry excluding="option/syscall.c|option/ccsbcs.c|option/cc950.c|option/cc949.c|option/cc936.c|option/cc932.c|drivers" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Lib/fatfs/src"/>
 						<entry excluding="tests.c|example.c|.clusterfuzzlite" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Lib/minmea"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Lib/sd_spi/Core/Micro_SD"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Middlewares"/>
