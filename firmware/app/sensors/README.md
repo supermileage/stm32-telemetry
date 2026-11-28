@@ -56,6 +56,19 @@ bytes, UART errors, and reception state. Its clock counters are:
 - `rtc_init_failures`: failed RTC setup attempts.
 - `invalid_utc_sentences`: RMC messages without a usable GPS calendar.
 
+## Orion BMS over CAN
+
+The Orion BMS task starts FDCAN1 reception after the scheduler starts. The
+[CAN receive callback](../../bsp/can/can_rx.c) copies frames from FIFO0 into a
+16-frame FreeRTOS queue. The [BMS task](urban_bms/orion_bms.c) validates
+the payload length, decodes each frame, and timestamps the record after dequeue.
+
+For a bench check, send standard CAN ID `0x281` with payload
+`01 F4 00 64 64 00 00 00`. In `BMS_P.CSV`, look for 50% state of charge,
+50 V, and 10 A. Send the same ID with a four-byte payload and verify that it
+adds no row. If frames go missing during a burst, inspect `rx_queue_drops` and
+`rx_fifo_overruns` in the debugger.
+
 ## Add a sensor
 
 1. Define a plain measurement struct. Document units and missing or invalid values.
@@ -63,8 +76,9 @@ bytes, UART errors, and reception state. Its clock counters are:
 3. Add a formatter and header in `logging/csv_format.*`. Use
    `csv_format_timestamp()` to start each row and put units in column names.
 4. Add a static `CsvFile` and an entry in `logger.cpp`'s `sensor_files` table.
-5. Check [FatFs's `_FS_LOCK`](../../config/fatfs/README.md). It allows two open
-   files; each CSV needs one slot.
+5. Keep each CSV open for writing through a single logger entry. See
+   [FatFs configuration](../storage/README.md#fatfs-configuration) for the file
+   locking settings.
 
 The source must match the filled union member; the logger cannot check this for
 you. Records must be trivially copyable, which is checked at compile time. CSV

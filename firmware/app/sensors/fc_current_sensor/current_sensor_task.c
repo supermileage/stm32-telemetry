@@ -5,9 +5,8 @@
  *      Author: Faysal
  */
 
-#include "flowmeter_task.h"
+#include "current_sensor_task.h"
 #include "ina228.h"
-#include "i2c.h"
 #include "FreeRTOS.h"
 #include "task.h"
 #include "logging/logger.h"

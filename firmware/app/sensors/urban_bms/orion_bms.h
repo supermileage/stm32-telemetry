@@ -9,6 +9,7 @@
 #define SENSORS_ORION_BMS_H_
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #define BMS_SOC_SCALING_FACTOR 		2.0f
 #define BMS_VOLTAGE_SCALING_FACTOR 	10.0f
@@ -41,6 +42,14 @@ typedef struct{
 } bms_temperature_t;
 
 
-int parseFault(uint8_t data[]);
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+bool orion_bms_start_task(void);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* SENSORS_ORION_BMS_H_ */

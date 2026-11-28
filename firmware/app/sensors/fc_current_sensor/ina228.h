@@ -14,9 +14,9 @@ extern "C" {
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "i2c_interface.h"
+#include "i2c/i2c_bus.h"
 
-#define INA228_ADDRESS 0x40 << 1
+#define INA228_ADDRESS (0x40U << 1U)
 
 // INA228 register map (8-bit register addresses)
 #define INA228_REG_CONFIG       	0x00

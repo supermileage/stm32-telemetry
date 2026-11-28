@@ -61,8 +61,7 @@
 									<listOptionValue builtIn="false" value="../../lib/fatfs/src"/>
 									<listOptionValue builtIn="false" value="../../lib/minmea"/>
 									<listOptionValue builtIn="false" value="../../lib/sd_spi/Core/Micro_SD"/>
-									<listOptionValue builtIn="false" value="../config/fatfs"/>
-									<listOptionValue builtIn="false" value="../config/minmea"/>
+									<listOptionValue builtIn="false" value="../config"/>
 									<listOptionValue builtIn="false" value="../app"/>
 									<listOptionValue builtIn="false" value="../Core/Inc"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32U5xx_HAL_Driver/Inc"/>
@@ -74,11 +73,9 @@
 									<listOptionValue builtIn="false" value="../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/"/>
 									<listOptionValue builtIn="false" value="../Middlewares/Third_Party/CMSIS/RTOS2/Include/"/>
 									<listOptionValue builtIn="false" value="../bsp"/>
-									<listOptionValue builtIn="false" value="../bsp/storage"/>
 									<listOptionValue builtIn="false" value="../bsp/i2c"/>
 									<listOptionValue builtIn="false" value="../app/sensors"/>
 									<listOptionValue builtIn="false" value="&quot;${workspace_loc:/${ProjName}/Lib/can-common/src}&quot;"/>
-									<listOptionValue builtIn="false" value="../../lib/fatfs/src/option/unicode.c"/>
 								</option>
 								<inputType id="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c.516764885" superClass="com.st.stm32cube.ide.mcu.gnu.managedbuild.tool.c.compiler.input.c"/>
 							</tool>
@@ -97,9 +94,7 @@
 									<listOptionValue builtIn="false" value="../../lib/fatfs/src"/>
 									<listOptionValue builtIn="false" value="../../lib/minmea"/>
 									<listOptionValue builtIn="false" value="../../lib/sd_spi/Core/Micro_SD"/>
-									<listOptionValue builtIn="false" value="../config/fatfs"/>
-									<listOptionValue builtIn="false" value="../config/minmea"/>
-									<listOptionValue builtIn="false" value="../bsp/storage"/>
+									<listOptionValue builtIn="false" value="../config"/>
 									<listOptionValue builtIn="false" value="../app"/>
 									<listOptionValue builtIn="false" value="../bsp"/>
 									<listOptionValue builtIn="false" value="../Core/Inc"/>
@@ -216,12 +211,9 @@
 									<listOptionValue builtIn="false" value="../../lib/fatfs/src"/>
 									<listOptionValue builtIn="false" value="../../lib/minmea"/>
 									<listOptionValue builtIn="false" value="../../lib/sd_spi/Core/Micro_SD"/>
-									<listOptionValue builtIn="false" value="../config/fatfs"/>
-									<listOptionValue builtIn="false" value="../config/minmea"/>
-									<listOptionValue builtIn="false" value="../bsp/storage"/>
+									<listOptionValue builtIn="false" value="../config"/>
 									<listOptionValue builtIn="false" value="../app"/>
 									<listOptionValue builtIn="false" value="../bsp"/>
-									<listOptionValue builtIn="false" value="../bsp/storage"/>
 									<listOptionValue builtIn="false" value="../Core/Inc"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32U5xx_HAL_Driver/Inc"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32U5xx_HAL_Driver/Inc/Legacy"/>
@@ -251,12 +243,9 @@
 									<listOptionValue builtIn="false" value="../../lib/fatfs/src"/>
 									<listOptionValue builtIn="false" value="../../lib/minmea"/>
 									<listOptionValue builtIn="false" value="../../lib/sd_spi/Core/Micro_SD"/>
-									<listOptionValue builtIn="false" value="../config/fatfs"/>
-									<listOptionValue builtIn="false" value="../config/minmea"/>
-									<listOptionValue builtIn="false" value="../bsp/storage"/>
+									<listOptionValue builtIn="false" value="../config"/>
 									<listOptionValue builtIn="false" value="../app"/>
 									<listOptionValue builtIn="false" value="../bsp"/>
-									<listOptionValue builtIn="false" value="../bsp/storage"/>
 									<listOptionValue builtIn="false" value="../Core/Inc"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32U5xx_HAL_Driver/Inc"/>
 									<listOptionValue builtIn="false" value="../Drivers/STM32U5xx_HAL_Driver/Inc/Legacy"/>

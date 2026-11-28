@@ -1,16 +1,14 @@
 #include "storage.h"
-#include "sd_diskio.h"
-#include "sd_card.h"
+#include "sd/sd_diskio.h"
+#include "sd/sd_card.h"
 
 #include <cstddef>
 
 /* FatFs keeps this object until unmount, so it must outlive storage_mount(). */
 static FATFS filesystem;
+/* Registration fills the path. Only a successful unregister clears it. */
 static char drive_path[4];
 static bool mounted;
-
-/* Keep the link until cleanup succeeds, even if mounting failed. */
-static bool registered;
 
 FRESULT storage_mount(void)
 {
@@ -18,7 +16,7 @@ FRESULT storage_mount(void)
         return FR_OK;
     }
 
-    if (registered) {
+    if (drive_path[0] != '\0') {
         /* Finish a previous cleanup before configuring the card again. */
         return FR_NOT_READY;
     }
@@ -30,8 +28,6 @@ FRESULT storage_mount(void)
     if (!sd_diskio_register(drive_path)) {
         return FR_NOT_ENABLED;
     }
-
-    registered = true;
 
     FRESULT result = f_mount(&filesystem, drive_path, 1U);
     if (result == FR_OK) {
@@ -46,7 +42,7 @@ FRESULT storage_mount(void)
 
 FRESULT storage_unmount(void)
 {
-    if (!registered) {
+    if (drive_path[0] == '\0') {
         return FR_OK;
     }
 
@@ -61,6 +57,5 @@ FRESULT storage_unmount(void)
         return FR_INT_ERR;
     }
 
-    registered = false;
     return FR_OK;
 }

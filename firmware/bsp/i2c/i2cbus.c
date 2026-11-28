@@ -5,7 +5,7 @@
  *      Author: Faysal
  */
 
-#include "i2c_interface.h"
+#include "i2c_bus.h"
 #include "i2c.h" //for i2c handles
 #include "main.h" //for pin names
 

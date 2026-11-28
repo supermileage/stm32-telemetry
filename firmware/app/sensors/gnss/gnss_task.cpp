@@ -1,8 +1,8 @@
 #include "gnss_task.h"
 #include "gnss_parser.hpp"
 #include "logging/logger.h"
-#include "uart/uart_port.h"
 
+#include "FreeRTOS.h"
 #include "task.h"
 
 #include <stddef.h>
@@ -13,7 +13,7 @@ static constexpr uint32_t GNSS_READ_TIMEOUT_MS = 20U;
 static constexpr uint32_t GNSS_RX_RETRY_MS = 100U;
 static constexpr UBaseType_t GNSS_TASK_PRIORITY = tskIDLE_PRIORITY + 2U;
 
-static uart_port_t gnss_uart;
+static uart_port_t *gnss_uart;
 static GnssParser parser;
 static StaticTask_t task_control;
 static StackType_t task_stack[GNSS_STACK_DEPTH];
@@ -27,20 +27,19 @@ static void gnss_task(void *argument)
     (void)argument;
 
     uint8_t bytes[GNSS_READ_SIZE];
-    uart_rx_status_t previous_rx = uart_port_rx_status(&gnss_uart);
+    uart_rx_status_t previous_rx = uart_port_get_rx_status(gnss_uart);
 
     for (;;) {
         // Retry reception after startup failures or UART errors.
-        if (!uart_port_start_rx(&gnss_uart)) {
+        if (!uart_port_start_rx(gnss_uart)) {
             parser.reset();
-            previous_rx = uart_port_rx_status(&gnss_uart);
+            previous_rx = uart_port_get_rx_status(gnss_uart);
             vTaskDelay(pdMS_TO_TICKS(GNSS_RX_RETRY_MS));
             continue;
         }
 
-        size_t count = uart_port_read(&gnss_uart, bytes, GNSS_READ_SIZE,
-                                     pdMS_TO_TICKS(GNSS_READ_TIMEOUT_MS));
-        uart_rx_status_t rx = uart_port_rx_status(&gnss_uart);
+        size_t count = uart_port_read(gnss_uart, bytes, GNSS_READ_SIZE, GNSS_READ_TIMEOUT_MS);
+        uart_rx_status_t rx = uart_port_get_rx_status(gnss_uart);
         bool damaged = rx.dropped_bytes != previous_rx.dropped_bytes ||
                        rx.errors != previous_rx.errors || !rx.active;
         previous_rx = rx;
@@ -109,21 +108,17 @@ static void gnss_task(void *argument)
     }
 }
 
-bool gnss_start_task(UART_HandleTypeDef *uart)
+bool gnss_start_task(uart_port_t *uart)
 {
-    if (__get_IPSR() != 0U || xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED) {
+    if (!uart_port_init(uart)) {
         return false;
     }
 
     if (task_handle != NULL) {
-        return gnss_uart.handle == uart;
+        return gnss_uart == uart;
     }
 
-    if (uart == NULL || (uart->Init.Mode & UART_MODE_RX) == 0U ||
-        !uart_port_init(&gnss_uart, uart)) {
-        return false;
-    }
-
+    gnss_uart = uart;
     task_handle = xTaskCreateStatic(gnss_task, "gnss", GNSS_STACK_DEPTH, NULL,
                                   GNSS_TASK_PRIORITY, task_stack, &task_control);
     return task_handle != NULL;
@@ -139,7 +134,7 @@ void gnss_get_status(gnss_status_t *out)
     *out = status;
     taskEXIT_CRITICAL();
 
-    uart_rx_status_t rx = uart_port_rx_status(&gnss_uart);
+    uart_rx_status_t rx = uart_port_get_rx_status(gnss_uart);
     out->rx_active = rx.active;
     out->rx_dropped_bytes = rx.dropped_bytes;
     out->rx_errors = rx.errors;

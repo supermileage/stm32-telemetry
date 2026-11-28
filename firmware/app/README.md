@@ -16,10 +16,10 @@ The logger saves one CSV per sensor on the SD card, such as
 
 ## Startup
 
-`app_init()` creates the logger, GNSS, FCC, and IMU tasks after peripheral setup
-and before the scheduler starts. The logger then mounts the card and opens the
-files. GPS reads USART3 on Arduino D1/D0; the
-[FCC task](sensors/fcc/README.md) reads LPUART1 on Arduino D8/A0.
+`app_init()` creates the logger and sensor tasks after peripheral setup and
+before the scheduler starts. The logger then mounts the card and opens the
+files. GPS reads USART3 on Arduino D1/D0, and the
+[FCC task](sensors/fc_controller/fcc_task.cpp) reads LPUART1 on Arduino D8/A0.
 
 Only the logger task accesses the SD card. Other tasks send it records through
 a queue. See the [logging guide](logging/README.md) for saving and stopping.

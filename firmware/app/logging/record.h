@@ -4,10 +4,10 @@
 
 #include "time/sample_clock.h"
 #include "sensors/gnss/gnss_record.h"
-#include "sensors/fcc/fcc_record.h"
-#include "sensors/ism330dhcx.h"
-#include "sensors/orion_bms.h"
-#include "sensors/flowmeter_task.h"
+#include "sensors/fc_controller/fcc_record.h"
+#include "sensors/imu/ism330dhcx.h"
+#include "sensors/urban_bms/orion_bms.h"
+#include "sensors/fc_current_sensor/current_sensor_task.h"
 
 /** Identify which data member is filled. */
 typedef enum {

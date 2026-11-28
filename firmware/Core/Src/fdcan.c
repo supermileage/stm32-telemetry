@@ -21,7 +21,6 @@
 #include "fdcan.h"
 
 /* USER CODE BEGIN 0 */
-#include "can_common.h"
 /* USER CODE END 0 */
 
 FDCAN_HandleTypeDef hfdcan1;
@@ -60,33 +59,6 @@ void MX_FDCAN1_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN FDCAN1_Init 2 */
-	FDCAN_FilterTypeDef filter_config;
-	filter_config.IdType = FDCAN_STANDARD_ID; //11 bit id
-	filter_config.FilterIndex = 0; //init the first filter
-	//filter for all BMS data
-	filter_config.FilterType = FDCAN_FILTER_RANGE;
-	filter_config.FilterID1 = CAN_ORIONBMS_STATUS; //BMS_ID_MINIMUM
-	filter_config.FilterID2 = CAN_ORIONBMS_TEMP; //BMS_ID_MAXIMUM
-	filter_config.FilterConfig = FDCAN_FILTER_TO_RXFIFO0;
-
-	//TODO: check for errors
-	HAL_FDCAN_ConfigFilter(&hfdcan1, &filter_config);
-
-	HAL_FDCAN_Start(&hfdcan1);
-
-	//get interupt when data arrives at FIFO0, last param ignored due to other parameters
-	HAL_FDCAN_ActivateNotification(&hfdcan1, FDCAN_IT_RX_FIFO0_NEW_MESSAGE, 0);
-
-	/* Currently unused, not transmitting anything
-	//configure TxHeader
-	TxHeader.Identifier = 0x1; //id of message
-	TxHeader.IdType = FDCAN_STANDARD_ID;
-	TxHeader.DataLength = FDCAN_DLC_BYTES_8; //MUST be <= 8 to comply with classic CAN
-	TxHeader.ErrorStateIndicator = FDCAN_ESI_ACTIVE; //no error yet
-	TxHeader.BitRateSwitch = FDCAN_BRS_OFF; //classic CAN does not support BRS
-	TxHeader.FDFormat = FDCAN_CLASSIC_CAN;
-	TxHeader.TxEventFifoControl = FDCAN_NO_TX_EVENTS;
-	TxHeader.MessageMarker = 0; //irrelevant due to above line*/
   /* USER CODE END FDCAN1_Init 2 */
 
 }

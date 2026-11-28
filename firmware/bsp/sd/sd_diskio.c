@@ -1,3 +1,9 @@
+/**
+ * @file sd_diskio.c
+ * @author Kevin Ding
+ * @brief Connects FatFs sector requests to the SD card driver.
+ */
+
 #include "sd_diskio.h"
 #include "sd_spi_port.h"
 #include "ff_gen_drv.h"
@@ -8,11 +14,12 @@ static bool registered;
 
 static DRESULT finish(SD_Card *card, int result)
 {
+    bool io_ok = sd_spi_port_end();
     // A protocol or transport failure requires card initialization before reuse.
-    if (result != SD_OK && result != SD_PARAM_ERR) {
+    if (!io_ok || (result != SD_OK && result != SD_PARAM_ERR)) {
         SD_DeInit_Card(card);
     }
-    if (!sd_spi_port_release()) {
+    if (!io_ok) {
         return RES_ERROR;
     }
     if (result == SD_OK) {
@@ -26,7 +33,7 @@ static DSTATUS initialize(BYTE drive)
     if (drive != 0U) {
         return STA_NOINIT;
     }
-    SD_Card *card = sd_spi_port_acquire();
+    SD_Card *card = sd_spi_port_begin();
     if (card == NULL) {
         return STA_NOINIT;
     }
@@ -49,7 +56,7 @@ static DRESULT read(BYTE drive, BYTE *buffer, DWORD sector, UINT count)
     if (!sd_spi_port_is_ready()) {
         return RES_NOTRDY;
     }
-    SD_Card *card = sd_spi_port_acquire();
+    SD_Card *card = sd_spi_port_begin();
     if (card == NULL) {
         return RES_ERROR;
     }
@@ -64,7 +71,7 @@ static DRESULT write(BYTE drive, const BYTE *buffer, DWORD sector, UINT count)
     if (!sd_spi_port_is_ready()) {
         return RES_NOTRDY;
     }
-    SD_Card *card = sd_spi_port_acquire();
+    SD_Card *card = sd_spi_port_begin();
     if (card == NULL) {
         return RES_ERROR;
     }
@@ -81,7 +88,7 @@ static DRESULT ioctl(BYTE drive, BYTE command, void *buffer)
     if (!sd_spi_port_is_ready()) {
         return RES_NOTRDY;
     }
-    SD_Card *card = sd_spi_port_acquire();
+    SD_Card *card = sd_spi_port_begin();
     if (card == NULL) {
         return RES_ERROR;
     }

@@ -13,7 +13,6 @@ extern "C" {
 #endif
 
 void IMU_task(void *parameters);
-void IMU_INT1_from_ISR(void);
 void IMU_start_task();
 
 #ifdef __cplusplus

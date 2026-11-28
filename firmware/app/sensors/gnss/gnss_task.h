@@ -1,7 +1,7 @@
 #ifndef GNSS_TASK_H
 #define GNSS_TASK_H
 
-#include "stm32u5xx_hal.h"
+#include "uart/uart_port.h"
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -24,7 +24,7 @@ typedef struct {
  * Start before scheduling with a configured UART. This task is its only reader.
  * Returns false for invalid arguments or initialization failure.
  */
-bool gnss_start_task(UART_HandleTypeDef *uart);
+bool gnss_start_task(uart_port_t *uart);
 
 /** Copy counters and UART health. Null output is ignored. */
 void gnss_get_status(gnss_status_t *out);

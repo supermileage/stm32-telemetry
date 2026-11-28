@@ -1,10 +1,10 @@
-// Shared SPI bus access for FreeRTOS tasks.
-// Transactions require a running scheduler and enabled interrupts.
-#pragma once
+/**
+ * @file spi_bus.h
+ * @author Kevin Ding
+ * @brief Shared SPI bus access for board devices.
+ */
 
-#include "stm32u5xx_hal.h"
-#include "FreeRTOS.h"
-#include "semphr.h"
+#pragma once
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -13,58 +13,35 @@
 extern "C" {
 #endif
 
-typedef struct spi_device spi_device_t;
+/** SPI bus state owned by the BSP. */
+typedef struct spi_bus spi_bus_t;
 
-// One SPI peripheral shared by its devices.
-// Zero-initialize one static object per peripheral. Do not copy after init.
-typedef struct {
-    SPI_HandleTypeDef *handle;
+/** Shared SPI1 bus. */
+extern spi_bus_t spi1_bus;
 
-    StaticSemaphore_t mutex_storage;
-    SemaphoreHandle_t mutex;
+/** Set up the bus mutex after CubeMX initialization and before starting tasks. */
+bool spi_bus_init(spi_bus_t *bus);
 
-    // Device holding the current transaction.
-    const spi_device_t *active_device;
-} spi_bus_t;
+/**
+ * Acquire the bus from a running task before selecting the device.
+ * A zero timeout tries once.
+ * @return true if the task acquired the bus.
+ */
+bool spi_bus_acquire(spi_bus_t *bus, uint32_t timeout_ms);
 
-// A device's bus and chip-select pin.
-struct spi_device {
-    spi_bus_t *bus;
-    GPIO_TypeDef *cs_port;
+/**
+ * Exchange bytes while holding the bus. Both buffers must hold length bytes.
+ * @return true if the transfer succeeded.
+ */
+bool spi_bus_transfer(spi_bus_t *bus, const uint8_t *tx, uint8_t *rx,
+                      uint16_t length, uint32_t timeout_ms);
 
-    // GPIO_PIN_x mask.
-    uint16_t cs_pin;
-};
-
-// Initialize a bus after CubeMX setup.
-// Call before sharing the bus. CS outputs must start high.
-// Returns true if ready.
-bool spi_bus_init(spi_bus_t *bus, SPI_HandleTypeDef *handle);
-
-// Lock the bus and pull CS low, waiting up to wait_ticks.
-// Calls cannot nest. Pair each successful call with spi_end().
-// Returns true if acquired.
-bool spi_begin(const spi_device_t *device, TickType_t wait_ticks);
-
-// Exchange size bytes without changing CS.
-// The caller must own the transaction and call spi_end(), even on failure.
-// Returns true if the transfer succeeds.
-bool spi_transfer(const spi_device_t *device, const uint8_t *tx, uint8_t *rx,
-                  uint16_t size, uint32_t timeout_ms);
-
-// Raise CS and unlock the bus.
-// Only the task and device that acquired the bus can release it.
-void spi_end(const spi_device_t *device);
-
-// Lock the bus with CS high for SD clocks.
-// Uses the same wait and cleanup rules as spi_begin().
-// Returns true if acquired.
-bool spi_acquire(const spi_device_t *device, TickType_t wait_ticks);
-
-// Change CS while the caller owns the transaction.
-// Pass true for CS low, or false for CS high.
-// Returns true if updated.
-bool spi_select(const spi_device_t *device, bool selected);
+/**
+ * Release the bus from the task that acquired it. Deselect the device first,
+ * even after a transfer error.
+ * @return true if the bus was released.
+ */
+bool spi_bus_release(spi_bus_t *bus);
 
 #ifdef __cplusplus
 }

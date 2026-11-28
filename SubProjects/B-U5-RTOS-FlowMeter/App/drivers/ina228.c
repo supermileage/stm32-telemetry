@@ -8,7 +8,7 @@
  */
 
 #include "ina228.h"
-#include "util.h"
+#include "utils.h"
 
 #include <stdint.h>
 

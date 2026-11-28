@@ -4,8 +4,22 @@ This module mounts and unmounts the SD card using the BSP and FatFs. Only the
 logger task calls it. See [logging](../logging/README.md) for recording and shutdown.
 
 Use a FAT32-formatted card; the firmware cannot format it. The card uses SPI1 at
-250 kHz with CS on PE12. See [board wiring](../../config/board_wiring.md) for
+250 kHz with CS on PE12. See [board wiring](../../board_wiring.md) for
 connections.
+
+## FatFs configuration
+
+The firmware uses [`ffconf.h`](../../config/ffconf.h) to configure
+[FatFs](../../../lib/fatfs/src). The [SD disk adapter](../../bsp/sd/sd_diskio.c)
+connects FatFs to the SD driver. Build with the `diskio.c` in `lib/fatfs/src`
+to avoid duplicate definitions from the SD example.
+
+| Setting | Value | Effect |
+| --- | --- | --- |
+| `_FS_REENTRANT` | 0 | The logger task owns FatFs access. Sensor tasks send records to the logger. |
+| `_FS_LOCK` | 0 | FatFs file locking is disabled. The logger must avoid duplicate write opens and keep open files from being removed or renamed. |
+| `_USE_LFN` | 1 | Long filename support uses a static buffer. |
+| `_FS_NORTC` | 1 | File metadata uses a fixed date. CSV rows carry their own measurement timestamps. |
 
 ## Mount and unmount
 

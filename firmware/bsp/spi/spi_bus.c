@@ -1,110 +1,69 @@
+/**
+ * @file spi_bus.c
+ * @author Kevin Ding
+ * @brief Shared SPI bus access for board devices.
+ */
+
 #include "spi_bus.h"
+#include "spi.h"
+#include "FreeRTOS.h"
+#include "semphr.h"
 #include "task.h"
 
-#include <stddef.h>
+struct spi_bus {
+    SPI_HandleTypeDef *handle;
+    StaticSemaphore_t mutex_storage;
+    SemaphoreHandle_t mutex;
+};
+
+spi_bus_t spi1_bus = { .handle = &hspi1 };
 
 static bool is_task_context(void)
 {
-    /* An ISR can't wait for a mutex held by the task it just interrupted. */
     return __get_IPSR() == 0U && xTaskGetSchedulerState() == taskSCHEDULER_RUNNING;
 }
 
-static bool owns_bus(const spi_device_t *device)
+static bool owns_bus(const spi_bus_t *bus)
 {
-    return is_task_context() && device != NULL && device->bus != NULL &&
-           device->bus->mutex != NULL &&
-           xSemaphoreGetMutexHolder(device->bus->mutex) == xTaskGetCurrentTaskHandle() &&
-           device->bus->active_device == device;
+    return is_task_context() && bus != NULL && bus->mutex != NULL &&
+           xSemaphoreGetMutexHolder(bus->mutex) == xTaskGetCurrentTaskHandle();
 }
 
-bool spi_bus_init(spi_bus_t *bus, SPI_HandleTypeDef *handle)
+bool spi_bus_init(spi_bus_t *bus)
 {
-    if (__get_IPSR() != 0U || bus == NULL) {
+    if (bus == NULL || __get_IPSR() != 0U ||
+        xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED ||
+        HAL_SPI_GetState(bus->handle) != HAL_SPI_STATE_READY ||
+        bus->handle->Init.DataSize != SPI_DATASIZE_8BIT ||
+        bus->handle->Init.Direction != SPI_DIRECTION_2LINES) {
         return false;
     }
 
-    if (handle == NULL || handle->Instance == NULL || handle->State != HAL_SPI_STATE_READY) {
-        return false;
-    }
-
-    if (bus->mutex != NULL) {
-        return bus->handle == handle;
-    }
-
-    bus->mutex = xSemaphoreCreateMutexStatic(&bus->mutex_storage);
     if (bus->mutex == NULL) {
+        bus->mutex = xSemaphoreCreateMutexStatic(&bus->mutex_storage);
+    }
+    return bus->mutex != NULL;
+}
+
+bool spi_bus_acquire(spi_bus_t *bus, uint32_t timeout_ms)
+{
+    if (!is_task_context() || bus == NULL || bus->mutex == NULL) {
         return false;
     }
 
-    bus->handle = handle;
-    bus->active_device = NULL;
-
-    return true;
+    // A non-recursive mutex would make the owner wait on itself.
+    return xSemaphoreGetMutexHolder(bus->mutex) != xTaskGetCurrentTaskHandle() &&
+           xSemaphoreTake(bus->mutex, pdMS_TO_TICKS(timeout_ms)) == pdTRUE;
 }
 
-static bool acquire_bus(const spi_device_t *device, TickType_t wait_ticks, bool selected)
+bool spi_bus_transfer(spi_bus_t *bus, const uint8_t *tx, uint8_t *rx,
+                      uint16_t length, uint32_t timeout_ms)
 {
-    if (!is_task_context() || device == NULL || device->bus == NULL ||
-        device->bus->mutex == NULL || device->cs_port == NULL || device->cs_pin == 0U ||
-        (device->cs_pin & (device->cs_pin - 1U)) != 0U) {
-        return false;
-    }
-
-    spi_bus_t *bus = device->bus;
-
-    /* Taking our own non-recursive mutex would make us wait on ourselves. */
-    if (xSemaphoreGetMutexHolder(bus->mutex) == xTaskGetCurrentTaskHandle() ||
-        xSemaphoreTake(bus->mutex, wait_ticks) != pdTRUE) {
-        return false;
-    }
-
-    bus->active_device = device;
-    HAL_GPIO_WritePin(device->cs_port, device->cs_pin,
-                      selected ? GPIO_PIN_RESET : GPIO_PIN_SET);
-
-    return true;
+    return owns_bus(bus) && tx != NULL && rx != NULL && length != 0U &&
+           HAL_SPI_TransmitReceive(bus->handle, tx, rx, length, timeout_ms) == HAL_OK;
 }
 
-bool spi_begin(const spi_device_t *device, TickType_t wait_ticks)
+bool spi_bus_release(spi_bus_t *bus)
 {
-    return acquire_bus(device, wait_ticks, true);
-}
-
-bool spi_transfer(const spi_device_t *device, const uint8_t *tx, uint8_t *rx,
-                  uint16_t size, uint32_t timeout_ms)
-{
-    if (!owns_bus(device) || tx == NULL || rx == NULL || size == 0U) {
-        return false;
-    }
-
-    /* HAL checks peripheral readiness and handles the blocking timeout. */
-    return HAL_SPI_TransmitReceive(device->bus->handle, tx, rx, size, timeout_ms) == HAL_OK;
-}
-
-void spi_end(const spi_device_t *device)
-{
-    if (!owns_bus(device)) {
-        return;
-    }
-
-    HAL_GPIO_WritePin(device->cs_port, device->cs_pin, GPIO_PIN_SET);
-    device->bus->active_device = NULL;
-    (void)xSemaphoreGive(device->bus->mutex);
-}
-
-bool spi_acquire(const spi_device_t *device, TickType_t wait_ticks)
-{
-    return acquire_bus(device, wait_ticks, false);
-}
-
-bool spi_select(const spi_device_t *device, bool selected)
-{
-    if (!owns_bus(device)) {
-        return false;
-    }
-
-    HAL_GPIO_WritePin(device->cs_port, device->cs_pin,
-                      selected ? GPIO_PIN_RESET : GPIO_PIN_SET);
-
-    return true;
+    return owns_bus(bus) && xSemaphoreGive(bus->mutex) == pdTRUE;
 }

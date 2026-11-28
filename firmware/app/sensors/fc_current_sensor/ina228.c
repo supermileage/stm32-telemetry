@@ -8,7 +8,7 @@
  */
 
 #include "ina228.h"
-#include "util.h"
+#include "utils.h"
 
 #include <stdint.h>
 
@@ -50,11 +50,15 @@ void INA228_setup(ina228_t *ina228) {
 
 
 	uint8_t config[] = {0x00, 0x00}; //+-163.84mV range
-	HAL_TRY(i2c_write(ina228->i2c_bus, INA228_ADDRESS, INA228_REG_CONFIG, config, 2));
+	if (i2c_write(ina228->i2c_bus, INA228_ADDRESS, INA228_REG_CONFIG, config, 2) != HAL_OK) {
+		return;
+	}
 	uint8_t adc_config_[] = {(uint8_t)(adc_config >> 8), (uint8_t)(adc_config & 0xFF)};
-	HAL_TRY(i2c_write(ina228->i2c_bus, INA228_ADDRESS, INA228_REG_ADC_CONFIG, adc_config_, 2));
+	if (i2c_write(ina228->i2c_bus, INA228_ADDRESS, INA228_REG_ADC_CONFIG, adc_config_, 2) != HAL_OK) {
+		return;
+	}
 	uint8_t shunt_cal[] = {(uint8_t)(ina228->shunt_cal >> 8), (uint8_t)(ina228->shunt_cal & 0xFF)};
-	HAL_TRY(i2c_write(ina228->i2c_bus, INA228_ADDRESS, INA228_REG_SHUNT_CAL, shunt_cal, 2));
+	(void)i2c_write(ina228->i2c_bus, INA228_ADDRESS, INA228_REG_SHUNT_CAL, shunt_cal, 2);
 }
 
 void INA228_init(ina228_t *ina228){
@@ -66,7 +70,7 @@ void INA228_init(ina228_t *ina228){
 //TODO: better way to signal error
 static float read_value(ina228_t *ina228, uint8_t register_address, float conversion_factor){
 	uint8_t raw[3];
-	if(i2c_read(ina228->i2c_bus, INA228_ADDRESS, register_address, raw, 3) != HAL_OK) { return -9999.0f; }
+	if (i2c_read(ina228->i2c_bus, INA228_ADDRESS, register_address, raw, 3) != HAL_OK) { return -9999.0f; }
 	uint32_t combined = combine_u8_to_u32(0x00, raw[0], raw[1], raw[2]);
 	//combined is 20-bit two's complement in bits [23:4]
 	combined >>= 4;
