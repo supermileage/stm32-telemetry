@@ -16,10 +16,9 @@
 FRESULT storage_mount(void);
 
 /**
- * Unmount the card and unregister its driver. Flush and close open files first.
- * You can call this after a failed mount. If cleanup fails, retry before
- * mounting again.
- * @return FR_OK when the drive is detached, or a cleanup error.
+ * Unmount the card. Flush and close open files first.
+ * You can call this after a failed mount.
+ * @return FR_OK when the drive is detached.
  */
 FRESULT storage_unmount(void);
 

@@ -3,7 +3,6 @@
 #include <stdio.h>
 #include "version.h"
 #include "i2c/i2c_bus.h"
-#include "spi/spi_bus.h"
 #include "uart/uart_port.h"
 #include "logging/logger.h"
 #include "sensors/gnss/gnss_task.h"
@@ -19,9 +18,6 @@ void app_init(void) {
 	printf("%s\r\n", FW_VERSION);
 
 	i2c_bus_init_all();
-	if (!spi_bus_init(&spi1_bus)) {
-		Error_Handler();
-	}
 
 	//tasks
     logger_start_task();
