@@ -9,6 +9,18 @@
 
 #include <stdint.h>
 
+//return early if HAL error, only use on functions with return type void
+#define HAL_TRY_VOID(expr) do{ \
+		HAL_StatusTypeDef status = (expr); \
+		if (status != HAL_OK) return; \
+} while(0)
+
+//return early if HAL error, only use on functions with return type HAL_StatusTypeDef
+#define HAL_TRY_VOID(expr) do{ \
+		HAL_StatusTypeDef status = (expr); \
+		if (status != HAL_OK) return status; \
+} while(0)
+
 static inline uint16_t min_u16(uint16_t a, uint16_t b) {
 	return (a < b) ? a : b;
 }

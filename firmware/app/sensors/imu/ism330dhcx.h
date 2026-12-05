@@ -15,7 +15,7 @@ extern "C" {
 #include <stdint.h>
 #include "i2c/i2c_bus.h"
 
-#define IMU_ADDRESS (0x6BU << 1U)
+#define IMU_ADDRESS (0b1101011 << 1U)
 
 #define CHUNK 32	//max 256 or else can have high and low byte mismatch
 #define BYTES_PER_WORD 7
