@@ -13,6 +13,20 @@
 
 #include <stdio.h>
 
+char* u64_str(uint64_t val, char* buf) {
+    char* p = buf + 20;
+    *p = '\0';
+    do {
+        *--p = '0' + (val % 10);
+        val /= 10;
+    } while (val > 0);
+    return p;
+}
+
+// Usage:
+char buf[32];
+
+
 void FlowMeter_task(void *parameters) {
 	//device specific parameters
 
@@ -47,6 +61,7 @@ void FlowMeter_task(void *parameters) {
 			log_record_t record;
 			record.timestamp = sample_clock_now();
 			record.source = LOG_SOURCE_FLOWMETER;
+			printf("Logging with %s ms\r\n", u64_str(record.timestamp.elapsed_ms, buf));
 			record.data.flowmeter = flowmeter_data;
 			bool accepted = logger_submit(&record);
 		}
