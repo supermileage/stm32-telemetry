@@ -16,7 +16,7 @@
 } while(0)
 
 //return early if HAL error, only use on functions with return type HAL_StatusTypeDef
-#define HAL_TRY_VOID(expr) do{ \
+#define HAL_TRY_STATUS(expr) do{ \
 		HAL_StatusTypeDef status = (expr); \
 		if (status != HAL_OK) return status; \
 } while(0)
