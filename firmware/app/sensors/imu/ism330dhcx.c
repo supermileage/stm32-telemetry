@@ -26,57 +26,35 @@ void IMU_init(imu_t *imu) {
 
 	//init
 	uint8_t TIMESTAMP_EN = 0b00100000; //start logging time at startup
-	if (i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x19, &TIMESTAMP_EN, 1) != HAL_OK) {
-		return;
-	}
+	HAL_TRY_VOID(i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x19, &TIMESTAMP_EN, 1));
 	uint8_t DEVICE_CONF = 0b11100010; //set DEVICE_CONF as it's recommended, rest default
-	if (i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x18, &DEVICE_CONF, 1) != HAL_OK) {
-		return;
-	}
+	HAL_TRY_VOID(i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x18, &DEVICE_CONF, 1));
 	uint8_t BDU = 0b01000100; //set BDU = 1, rest default. So high and low bytes don't tear/stay in sync
-	if (i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x12, &BDU, 1) != HAL_OK) {
-		return;
-	}
+	HAL_TRY_VOID(i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x12, &BDU, 1));
 	uint8_t ODR_XL = 0b01001000; //104 Hz sampling rate, 4g FS, default LPF2, last bit must be 0
-	if (i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x10, &ODR_XL, 1) != HAL_OK) {
-		return;
-	}
+	HAL_TRY_VOID(i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x10, &ODR_XL, 1));
 	imu->mg_per_lsb = 0.122f;
 	uint8_t ODR_G = 0b01000100; //104 Hz sampling rate, FS: max 500 degrees per second
-	if (i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x11, &ODR_G, 1) != HAL_OK) {
-		return;
-	}
+	HAL_TRY_VOID(i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x11, &ODR_G, 1));
 	imu->mdps_per_lsb = 17.50f;
 	//maybe send reset signal at CTRL3_C
 
 	//FIFO
 	uint8_t FIFO_WATERMARK[] = { 0b01111111, 0b00000000 }; //set threshold to alert us to 127 words (6 byte readings + byte for tag)
-	if (i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x07, FIFO_WATERMARK, 2) != HAL_OK) {
-		return;
-	}
+	HAL_TRY_VOID(i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x07, FIFO_WATERMARK, 2));
 	uint8_t FIFO_INT1_THRESHOLD = 0b00111000; //throw interrupt when amount of unread words >= watermark (threshold), when about to be full, when overwriting
-	if (i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x0D, &FIFO_INT1_THRESHOLD, 1) != HAL_OK) {
-		return;
-	}
+	HAL_TRY_VOID(i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x0D, &FIFO_INT1_THRESHOLD, 1));
 	uint8_t FIFO_BDR = 0b01000100; //how fast readings are read into FIFO, good standard of 104hz. BDR<=ODR
-	if (i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x09, &FIFO_BDR, 1) != HAL_OK) {
-		return;
-	}
+	HAL_TRY_VOID(i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x09, &FIFO_BDR, 1));
 	uint8_t FIFO_mode_time = 0b11000110; //write one timestamp word every 32 slots (slot = 1 tick of BDR), no temperature readings, overwrite old data mode when full
-	if (i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x0A, &FIFO_mode_time, 1) != HAL_OK) {
-		return;
-	}
+	HAL_TRY_VOID(i2c_write(imu->i2c_bus, IMU_ADDRESS, 0x0A, &FIFO_mode_time, 1));
 	uint8_t FREQ_FINE_u; //internal IMU clock compensation
-	if (i2c_read(imu->i2c_bus, IMU_ADDRESS, 0x63, &FREQ_FINE_u, 1) != HAL_OK) {
-		return;
-	}
+	HAL_TRY_VOID(i2c_read(imu->i2c_bus, IMU_ADDRESS, 0x63, &FREQ_FINE_u, 1));
 	int8_t FREQ_FINE = (int8_t) FREQ_FINE_u;
 	double timestamp_resolution = 0.000025 / (1 + 0.0015 * FREQ_FINE); //base of 25us resolution, off by 0.15% per FREQ_FINE
 	imu->timestamp_resolution = timestamp_resolution;
 	uint8_t timestamp_[4];
-	if (i2c_read(imu->i2c_bus, IMU_ADDRESS, 0x40, timestamp_, 4) != HAL_OK) {
-		return;
-	}
+	HAL_TRY_VOID(i2c_read(imu->i2c_bus, IMU_ADDRESS, 0x40, timestamp_, 4));
 	uint32_t start_timestamp = combine_u8_to_u32(timestamp_[3], timestamp_[2], timestamp_[1], timestamp_[0]);
 	//how much ahead if the MCU time, to add for future timestamps so they allgn with our time (and other data which will align to your time)
 	//using tickcount is a little coarse due to resolution of 1ms, but we don't need to be that precise
@@ -96,7 +74,9 @@ uint16_t IMU_drain_fifo(imu_t *imu) {
 	//rereading also makes sure there is no problem if the high and low byte of DIFF_FIFO are mismatched
 	for (;;) {
 		uint8_t FIFO_status[2];
-		if (i2c_read(imu->i2c_bus, IMU_ADDRESS, 0x3A, FIFO_status, 2) != HAL_OK) { return 0; }
+		if (i2c_read(imu->i2c_bus, IMU_ADDRESS, 0x3A, FIFO_status, 2) != HAL_OK) {
+			return 0;
+		}
 
 		uint8_t FIFO_full = FIFO_status[1] & 0b00100000; //FIFO will be full in one read
 		if (FIFO_full) {
@@ -113,12 +93,14 @@ uint16_t IMU_drain_fifo(imu_t *imu) {
 		} //exit condition
 		uint16_t current_chunk = min_u16(words_to_read, CHUNK); //don't read more than we have
 		//auto wraps around so we can just burst read
-		if (i2c_read(imu->i2c_bus, IMU_ADDRESS, 0x78, FIFO_data, current_chunk * BYTES_PER_WORD) != HAL_OK) { return 0; }
+		if (i2c_read(imu->i2c_bus, IMU_ADDRESS, 0x78, FIFO_data, current_chunk * BYTES_PER_WORD) != HAL_OK) {
+			return 0;
+		}
 		words_read += current_chunk;
 
 		//process data (tag, timestamp, turn high+low of each measurement to one number)
 		for (uint16_t i = 0; i < current_chunk * BYTES_PER_WORD; i += BYTES_PER_WORD) {
-			imu_data_t data = {0, 0.0, {0, 0, 0}, 0, 0};
+			imu_data_t data = { 0, 0.0, { 0, 0, 0 }, 0, 0 };
 			IMU_FIFO_TAG tag = FIFO_data[i] >> 3; //tag = 5 MSBs
 			uint8_t timeslot = FIFO_data[i] >> 1 & 0b00000011;
 			switch (tag) {
@@ -152,7 +134,7 @@ uint16_t IMU_drain_fifo(imu_t *imu) {
 			record.data.imu = data;
 			bool accepted = logger_submit(&record);
 			const char *name;
-			switch (data.type){
+			switch (data.type) {
 				case GYROSCOPE:
 					name = "Gyroscope";
 					break;
@@ -169,8 +151,6 @@ uint16_t IMU_drain_fifo(imu_t *imu) {
 			printf("IMU tick: %ld, timestamp: %f, timeslot: %d \r\n%s : x:%+04ld, y:%+04ld, z:%+04ld\r\n", data.ticks, data.time, data.timeslot, name, data.data.x, data.data.y, data.data.z);
 
 		}
-
-		//log data (tag, timeslot, data): xQueueSend
 	}
 
 	return words_read;
@@ -179,9 +159,7 @@ uint16_t IMU_drain_fifo(imu_t *imu) {
 void IMU_log_clock_pair(imu_t *imu) {
 	//timestamp tick and mcu tick after read for future data processing and compensate for IMU clock errors to have everything in sync
 	uint8_t timestamp_[4];
-	if (i2c_read(imu->i2c_bus, IMU_ADDRESS, 0x40, timestamp_, 4) != HAL_OK) {
-		return;
-	}
+	HAL_TRY_VOID(i2c_read(imu->i2c_bus, IMU_ADDRESS, 0x40, timestamp_, 4));
 	TickType_t current_tick = xTaskGetTickCount(); //attempt to make tick and timestamp reading as close to the same time as possible
 	uint32_t live_timestamp = combine_u8_to_u32(timestamp_[3], timestamp_[2], timestamp_[1], timestamp_[0]);
 	//log_write();
