@@ -50,15 +50,11 @@ void INA228_setup(ina228_t *ina228) {
 
 
 	uint8_t config[] = {0x00, 0x00}; //+-163.84mV range
-	if (i2c_write(ina228->i2c_bus, INA228_ADDRESS, INA228_REG_CONFIG, config, 2) != HAL_OK) {
-		return;
-	}
+	HAL_TRY_VOID(i2c_write(ina228->i2c_bus, INA228_ADDRESS, INA228_REG_CONFIG, config, 2));
 	uint8_t adc_config_[] = {(uint8_t)(adc_config >> 8), (uint8_t)(adc_config & 0xFF)};
-	if (i2c_write(ina228->i2c_bus, INA228_ADDRESS, INA228_REG_ADC_CONFIG, adc_config_, 2) != HAL_OK) {
-		return;
-	}
+	HAL_TRY_VOID(i2c_write(ina228->i2c_bus, INA228_ADDRESS, INA228_REG_ADC_CONFIG, adc_config_, 2));
 	uint8_t shunt_cal[] = {(uint8_t)(ina228->shunt_cal >> 8), (uint8_t)(ina228->shunt_cal & 0xFF)};
-	(void)i2c_write(ina228->i2c_bus, INA228_ADDRESS, INA228_REG_SHUNT_CAL, shunt_cal, 2);
+	HAL_TRY_VOID(i2c_write(ina228->i2c_bus, INA228_ADDRESS, INA228_REG_SHUNT_CAL, shunt_cal, 2));
 }
 
 void INA228_init(ina228_t *ina228){
@@ -66,30 +62,28 @@ void INA228_init(ina228_t *ina228){
 	INA228_setup(ina228);
 }
 
-//large negative value = error
-//TODO: better way to signal error
-static float read_value(ina228_t *ina228, uint8_t register_address, float conversion_factor){
+static HAL_StatusTypeDef read_value(ina228_t *ina228, uint8_t register_address, float conversion_factor, float *result){
 	uint8_t raw[3];
-	if (i2c_read(ina228->i2c_bus, INA228_ADDRESS, register_address, raw, 3) != HAL_OK) { return -9999.0f; }
+	HAL_TRY_STATUS(i2c_read(ina228->i2c_bus, INA228_ADDRESS, register_address, raw, 3));
 	uint32_t combined = combine_u8_to_u32(0x00, raw[0], raw[1], raw[2]);
 	//combined is 20-bit two's complement in bits [23:4]
 	combined >>= 4;
 
 	int32_t value = sign_extend_20_to_32(combined);
 
-	return (float) value * conversion_factor;
+	*result = (float) value * conversion_factor;
 }
 
 //reads current in amps
-float INA228_read_current(ina228_t *ina228) {
+HAL_StatusTypeDef INA228_read_current(ina228_t *ina228, float *result) {
 	return read_value(ina228, INA228_REG_CURRENT, ina228->current_lsb);
 }
 
-float INA228_read_voltage_shunt(ina228_t *ina228) {
+HAL_StatusTypeDef INA228_read_voltage_shunt(ina228_t *ina228, float *result) {
 	return read_value(ina228, INA228_REG_VOLTAGE_SHUNT, 312.5e-9f);
 }
 
-float INA228_read_voltage_bus(ina228_t *ina228) {
+HAL_StatusTypeDef INA228_read_voltage_bus(ina228_t *ina228, float *result) {
 	return read_value(ina228, INA228_REG_VOTLAGE_BUS, 195.3125e-6f);
 }
 

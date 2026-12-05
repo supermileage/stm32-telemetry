@@ -46,9 +46,9 @@ void INA228_init(ina228_t *ina228);
 
 //reads current in amps
 //negative value = error
-float INA228_read_current(ina228_t *ina228);
-float INA228_read_voltage_shunt(ina228_t *ina228);
-float INA228_read_voltage_bus(ina228_t *ina228);
+HAL_StatusTypeDef INA228_read_current(ina228_t *ina228, float *result);
+HAL_StatusTypeDef INA228_read_voltage_shunt(ina228_t *ina228, float *result);
+HAL_StatusTypeDef INA228_read_voltage_bus(ina228_t *ina228, float *result);
 
 #ifdef __cplusplus
 }

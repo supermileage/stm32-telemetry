@@ -13,6 +13,8 @@
 
 #include <stdio.h>
 
+char buf[32];
+
 char* u64_str(uint64_t val, char* buf) {
     char* p = buf + 20;
     *p = '\0';
@@ -22,10 +24,6 @@ char* u64_str(uint64_t val, char* buf) {
     } while (val > 0);
     return p;
 }
-
-// Usage:
-char buf[32];
-
 
 void FlowMeter_task(void *parameters) {
 	//device specific parameters
@@ -46,9 +44,11 @@ void FlowMeter_task(void *parameters) {
 		//use pdTRUE to act as a binary semaphore as drain clears everything no need to build up multiple drains
 		ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));
 
-		float current_a = INA228_read_current(&ina228);
-		float voltage_bus_v = INA228_read_voltage_bus(&ina228);
-		if(current_a < -9000.0 || voltage_bus_v < -9000.0){
+		float current, bus_voltage;
+
+		HAL_StatusTypeDef status_current = INA228_read_current(&ina228);
+		HAL_StatusTypeDef status_voltage = INA228_read_voltage_bus(&ina228);
+		if(status_current != HAL_OK || status_current != HAL_OK){
 			printf("Error with reading flow sensor\r\n");
 			//restart sensor/handle error
 		}else{
