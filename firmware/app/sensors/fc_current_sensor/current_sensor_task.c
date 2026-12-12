@@ -46,17 +46,17 @@ void FlowMeter_task(void *parameters) {
 
 		float current, bus_voltage;
 
-		HAL_StatusTypeDef status_current = INA228_read_current(&ina228);
-		HAL_StatusTypeDef status_voltage = INA228_read_voltage_bus(&ina228);
-		if(status_current != HAL_OK || status_current != HAL_OK){
+		HAL_StatusTypeDef status_current = INA228_read_current(&ina228, &current);
+		HAL_StatusTypeDef status_voltage = INA228_read_voltage_bus(&ina228, &bus_voltage);
+		if(status_current != HAL_OK || status_voltage != HAL_OK){
 			printf("Error with reading flow sensor\r\n");
 			//restart sensor/handle error
 		}else{
-			printf("Current is %fA\r\n", current_a);
-			printf("Voltage (bus) is %fV\r\n", voltage_bus_v);
+			printf("Current is %fA\r\n", current);
+			printf("Voltage (bus) is %fV\r\n", bus_voltage);
 			flowmeter_data_t flowmeter_data;
-			flowmeter_data.current_a = current_a;
-			flowmeter_data.voltage_bus_v = voltage_bus_v;
+			flowmeter_data.current_a = current;
+			flowmeter_data.voltage_bus_v = bus_voltage;
 
 			log_record_t record;
 			record.timestamp = sample_clock_now();

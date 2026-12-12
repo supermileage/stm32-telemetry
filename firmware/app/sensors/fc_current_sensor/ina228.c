@@ -76,15 +76,15 @@ static HAL_StatusTypeDef read_value(ina228_t *ina228, uint8_t register_address, 
 
 //reads current in amps
 HAL_StatusTypeDef INA228_read_current(ina228_t *ina228, float *result) {
-	return read_value(ina228, INA228_REG_CURRENT, ina228->current_lsb);
+	return read_value(ina228, INA228_REG_CURRENT, ina228->current_lsb, result);
 }
 
 HAL_StatusTypeDef INA228_read_voltage_shunt(ina228_t *ina228, float *result) {
-	return read_value(ina228, INA228_REG_VOLTAGE_SHUNT, 312.5e-9f);
+	return read_value(ina228, INA228_REG_VOLTAGE_SHUNT, 312.5e-9f, result);
 }
 
 HAL_StatusTypeDef INA228_read_voltage_bus(ina228_t *ina228, float *result) {
-	return read_value(ina228, INA228_REG_VOTLAGE_BUS, 195.3125e-6f);
+	return read_value(ina228, INA228_REG_VOTLAGE_BUS, 195.3125e-6f, result);
 }
 
 
