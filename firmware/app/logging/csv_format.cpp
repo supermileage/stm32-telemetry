@@ -113,8 +113,8 @@ int imu_csv_format(const log_record_t *record, char *out, size_t capacity){
     return length >= 0 && (size_t)length < capacity - (size_t)prefix ? prefix + length : -1;
 }
 
-int bms_status_csv_format(const log_record_t *record, char *out, size_t capacity){
-    if (record == nullptr || record->source != LOG_SOURCE_BMS_STATUS) {
+int bms_csv_format(const log_record_t *record, char *out, size_t capacity){
+    if (record == nullptr || record->source != LOG_SOURCE_BMS) {
         return -1;
     }
 
@@ -123,74 +123,39 @@ int bms_status_csv_format(const log_record_t *record, char *out, size_t capacity
         return -1;
     }
 
-    const bms_status_t &data = record->data.bms_status;
-    bool discharge_enabled = data.discharge_enabled;
-    bool charge_enabled = data.charge_enabled;
-    uint8_t fault_id = data.fault;
+    const bms_status_t &status = record->data.bms.bms_status;
+    bool discharge_enabled = status.discharge_enabled;
+    bool charge_enabled = status.charge_enabled;
+    uint8_t fault_id = status.fault;
 
+    const bms_pack_t &pack = record->data.bms.bms_pack;
+    float state_of_charge = pack.state_of_charge;
+    float voltage = pack.voltage;
+    float current = pack.current;
 
-    int length = snprintf(out + prefix, capacity - (size_t)prefix, ",%s,%s,%u", discharge_enabled ? "true" : "false", charge_enabled ? "true" : "false", fault_id);
-    return length >= 0 && (size_t)length < capacity - (size_t)prefix ? prefix + length : -1;
-}
+    const bms_cell_t &cell = record->data.bms.bms_cell;
+    float voltage_min = cell.voltage_min;
+    float voltage_max = cell.voltage_max;
+    float voltage_avg = cell.voltage_avg;
 
-int bms_pack_csv_format(const log_record_t *record, char *out, size_t capacity){
-    if (record == nullptr || record->source != LOG_SOURCE_BMS_PACK) {
-        return -1;
-    }
+    const bms_temperature_t &temperature = record->data.bms.bms_temperature;
+	uint8_t temperature_min = temperature.temperature_min;
+	uint8_t temperature_max = temperature.temperature_max;
+	uint8_t temperature_avg = temperature.temperature_avg;
+	uint8_t bms_temperature = temperature.bms_temperature;
 
-    int prefix = csv_format_timestamp(&record->timestamp, out, capacity);
-    if (prefix < 0) {
-        return -1;
-    }
+	const bms_stats_t &stats = record->data.bms.bms_stats;
+	uint32_t incomplete_messages = stats.incomplete_messages;
+	uint32_t logger_queue_full = stats.logger_queue_full;
 
-    const bms_pack_t &data = record->data.bms_pack;
-    float state_of_charge = data.state_of_charge;
-    float voltage = data.voltage;
-    float current = data.current;
-
-
-    int length = snprintf(out + prefix, capacity - (size_t)prefix, ",%f,%f,%f", state_of_charge, voltage, current);
-    return length >= 0 && (size_t)length < capacity - (size_t)prefix ? prefix + length : -1;
-}
-
-int bms_cell_csv_format(const log_record_t *record, char *out, size_t capacity){
-    if (record == nullptr || record->source != LOG_SOURCE_BMS_CELL) {
-        return -1;
-    }
-
-    int prefix = csv_format_timestamp(&record->timestamp, out, capacity);
-    if (prefix < 0) {
-        return -1;
-    }
-
-    const bms_cell_t &data = record->data.bms_cell;
-    float voltage_min = data.voltage_min;
-    float voltage_max = data.voltage_max;
-    float voltage_avg = data.voltage_avg;
-
-
-    int length = snprintf(out + prefix, capacity - (size_t)prefix, ",%f,%f,%f", voltage_min, voltage_max, voltage_avg);
-    return length >= 0 && (size_t)length < capacity - (size_t)prefix ? prefix + length : -1;
-}
-
-int bms_temperature_csv_format(const log_record_t *record, char *out, size_t capacity){
-    if (record == nullptr || record->source != LOG_SOURCE_BMS_TEMPERATURE) {
-        return -1;
-    }
-
-    int prefix = csv_format_timestamp(&record->timestamp, out, capacity);
-    if (prefix < 0) {
-        return -1;
-    }
-
-    const bms_temperature_t &data = record->data.bms_temperature;
-	uint8_t temperature_min = data.temperature_min;
-	uint8_t temperature_max = data.temperature_max;
-	uint8_t temperature_avg = data.temperature_avg;
-	uint8_t bms_temperature = data.bms_temperature;
-
-
-    int length = snprintf(out + prefix, capacity - (size_t)prefix, ",%u,%u,%u,%u", temperature_min, temperature_max, temperature_avg, bms_temperature);
+    int length = snprintf(out + prefix, capacity - (size_t)prefix,
+					",%s,%s,%u,%f,%f,%f,%f,%f,%f,%u,%u,%u,%u,%lu,%lu",
+					discharge_enabled ? "true" : "false", charge_enabled ? "true" : "false", fault_id,
+					state_of_charge, voltage, current,
+					voltage_min, voltage_max, voltage_avg,
+					temperature_min, temperature_max, temperature_avg, bms_temperature,
+					(unsigned long) incomplete_messages, (unsigned long) logger_queue_full
+				);
     return length >= 0 && (size_t)length < capacity - (size_t)prefix ? prefix + length : -1;
 }
 

@@ -21,10 +21,10 @@ void app_init(void) {
 
 	//tasks
     logger_start_task();
-    if (!orion_bms_start_task()) {
-        Error_Handler();
-    }
+    bool status = orion_bms_fdcan_setup();
+    //orion_bms_start_task();
     gnss_start_task(&usart3_port);
+    //TODO: is error handler best for this case? can we recover?
     if (!fcc_start_task(&lpuart1_port, fcc_protocol::PacketGapMs)) {
         Error_Handler();
     }
