@@ -9,7 +9,7 @@
 #include "sensors/fc_controller/fcc_task.hpp"
 #include "sensors/fc_controller/fcc_protocol.hpp"
 #include "sensors/imu/imu_task.h"
-#include "sensors/urban_bms/orion_bms.h"
+#include "can/can.h"
 #include "sensors/fc_current_sensor/current_sensor_task.h"
 
 void app_init(void) {
@@ -21,7 +21,8 @@ void app_init(void) {
 
 	//tasks
     logger_start_task();
-    bool status = orion_bms_fdcan_setup();
+    //TODO: what to do if doesn't work, just log it cause errors aren't transient so no point in retrying
+    bool status = fdcan_init();
     //orion_bms_start_task();
     gnss_start_task(&usart3_port);
     //TODO: is error handler best for this case? can we recover?

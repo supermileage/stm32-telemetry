@@ -15,6 +15,9 @@ extern "C" {
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "FreeRTOS.h"
+#include "task.h"
+
 #include "stm32u5xx_hal.h"
 #include "can_common.h"
 
@@ -65,8 +68,8 @@ typedef struct{
 	bms_stats_t bms_stats;
 } bms_message_t;
 
-bool orion_bms_fdcan_setup(void);
 void BMS_ISR(FDCAN_HandleTypeDef *hfdcan);
+void bms_log_from_isr(uint32_t message_id, const uint8_t *data, BaseType_t *higher_priority_task_woken);
 
 #ifdef __cplusplus
 }

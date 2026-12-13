@@ -15,23 +15,7 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
-//FDCAN_TxHeaderTypeDef TxHeader;
-//uint8_t TxData[8] = { 0 }; //init all to 0
-/* Currently unused, not transmitting anything
-//configure TxHeader
-TxHeader.Identifier = 0x1; //id of message
-TxHeader.IdType = FDCAN_STANDARD_ID;
-TxHeader.DataLength = FDCAN_DLC_BYTES_8; //MUST be <= 8 to comply with classic CAN
-TxHeader.ErrorStateIndicator = FDCAN_ESI_ACTIVE; //no error yet
-TxHeader.BitRateSwitch = FDCAN_BRS_OFF; //classic CAN does not support BRS
-TxHeader.FDFormat = FDCAN_CLASSIC_CAN;
-TxHeader.TxEventFifoControl = FDCAN_NO_TX_EVENTS;
-TxHeader.MessageMarker = 0; //this setting's value is irrelevant due to above line*/
-
 bms_stats_t bms_stats;
-
-extern FDCAN_HandleTypeDef hfdcan1; // for init, temp
-//static TaskHandle_t BMS_task_handle = NULL; //for the ISR
 
 // Faults are prioritized from left to right, most significant bit to least significant
 // and numbered from 1 (highest) to 19 (lowest).  Please refer to notion for more info
@@ -139,29 +123,6 @@ void bms_log_from_isr(uint32_t message_id, const uint8_t *data, BaseType_t *high
 
 }
 
-bool orion_bms_fdcan_setup(void){
-	FDCAN_FilterTypeDef filter;
-	filter.IdType = FDCAN_STANDARD_ID; //11 bit id
-	filter.FilterIndex = 0; //init the first filter
-	//filter for all BMS data
-	filter.FilterType = FDCAN_FILTER_RANGE;
-	filter.FilterID1 = CAN_ORIONBMS_STATUS; //BMS_ID_MINIMUM
-	filter.FilterID2 = CAN_ORIONBMS_TEMP; //BMS_ID_MAXIMUM
-	filter.FilterConfig = FDCAN_FILTER_TO_RXFIFO0;
-
-    if (HAL_FDCAN_ConfigFilter(&hfdcan1, &filter) != HAL_OK) { return false; }
-
-	HAL_FDCAN_Start(&hfdcan1);
-
-	//get interupt when data arrives or is lost at FIFO0, last param ignored due to other parameters
-	HAL_FDCAN_ActivateNotification(&hfdcan1,
-			FDCAN_IT_RX_FIFO0_NEW_MESSAGE |
-			FDCAN_IT_RX_FIFO0_MESSAGE_LOST
-			, 0);
-
-	return true;
-}
-
 void BMS_ISR(FDCAN_HandleTypeDef *hfdcan) {
 	FDCAN_RxHeaderTypeDef RxHeader;
 	uint8_t RxData[8];
@@ -175,6 +136,8 @@ void BMS_ISR(FDCAN_HandleTypeDef *hfdcan) {
 
 	portYIELD_FROM_ISR(higher_priority_waken);
 }
+
+//static TaskHandle_t BMS_task_handle = NULL; //for the ISR
 
 //void orion_bms_start_task(void){
 //	configASSERT(orion_bms_fdcan_setup() == true);
