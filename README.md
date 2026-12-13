@@ -35,6 +35,7 @@ The ST-LINK LED should flash during programming. If `FAIL.TXT` appears on the dr
 | `docs/` | Datasheets and reference documents |
 | [tests/](tests/README.md) | Tests for firmware components |
 | [SubProjects/](SubProjects/README.md) | Separate experiments and development projects |
+| Runs/ | Telemetry data from running the car |
 
 For more details on the project, see the [telemetry plan](https://app.notion.com/p/Vehicle-Telemetry-System-3ee7e02c955f806296e9d68eaa08e37a) and [division plan](https://app.notion.com/p/Software-Embedded-Division-Project-Plan-2026-2027-3bb7e02c955f80a282bec8cfb8830d0f).
 
