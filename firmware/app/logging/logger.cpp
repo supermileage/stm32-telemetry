@@ -36,21 +36,14 @@ struct SensorLog {
 
 CsvFile gps_file;
 CsvFile imu_file;
-CsvFile bms_status_file;
-CsvFile bms_pack_file;
-CsvFile bms_cell_file;
-CsvFile bms_temperature_file;
+CsvFile bms_file;
 CsvFile fcc_file;
 CsvFile flowmeter_file;
 
 /** Each sensor owns a writable file buffer. This table stays read-only. */
 //8.3 format, ensure file name less than 8 characters!
 const SensorLog sensor_files[] = {
-	//TODO: combine all BMS measurements into one CSV. The four messages should arrive consecutively so we can merge them then push to csv (with a timeout)
-	{LOG_SOURCE_BMS_STATUS, "BMS_S.CSV", BMS_STATUS_HEADER, bms_status_csv_format, bms_status_file},
-	{LOG_SOURCE_BMS_PACK, "BMS_P.CSV", BMS_PACK_HEADER, bms_pack_csv_format, bms_pack_file},
-	{LOG_SOURCE_BMS_CELL, "BMS_C.CSV", BMS_CELL_HEADER, bms_cell_csv_format, bms_cell_file},
-	{LOG_SOURCE_BMS_TEMPERATURE, "BMS_T.CSV", BMS_TEMPERATURE_HEADER, bms_temperature_csv_format, bms_temperature_file},
+	{LOG_SOURCE_BMS, "BMS.CSV", BMS_HEADER, bms_csv_format, bms_file},
     {LOG_SOURCE_GPS, "GPS.CSV", GNSS_CSV_HEADER, gnss_csv_format, gps_file},
     {LOG_SOURCE_IMU, "IMU.CSV", IMU_CSV_HEADER, imu_csv_format, imu_file},
     {LOG_SOURCE_FCC, "FCC.CSV", FCC_CSV_HEADER, fcc_csv_format, fcc_file},
@@ -322,6 +315,32 @@ bool logger_submit(const log_record_t *record)
     taskENTER_CRITICAL();
     bool can_accept = can_accept_records();
     bool sent = xQueueSend(commands, &command, 0U) == pdPASS;
+    const bool accepted = can_accept && sent;
+    if (accepted) {
+        ++status.accepted_records;
+    } else {
+        ++status.dropped_records;
+    }
+    taskEXIT_CRITICAL();
+
+    return accepted;
+}
+
+bool logger_submit_from_isr(const log_record_t *record, BaseType_t *higher_priority_task_woken)
+{
+    if (record == nullptr || find_sensor_file(record->source) == nullptr) {
+        taskENTER_CRITICAL();
+        ++status.invalid_records;
+        taskEXIT_CRITICAL();
+        return false;
+    }
+
+    const LoggerCommand command{CommandKind::Record, *record};
+
+    /** Keep submission and the state check together so a stop cannot split them. */
+    taskENTER_CRITICAL();
+    bool can_accept = can_accept_records();
+    bool sent = xQueueSendFromISR(commands, &command, higher_priority_task_woken) == pdPASS;
     const bool accepted = can_accept && sent;
     if (accepted) {
         ++status.accepted_records;

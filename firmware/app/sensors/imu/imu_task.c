@@ -8,7 +8,6 @@
 #include "ism330dhcx.h"
 #include "FreeRTOS.h"
 #include "task.h"
-#include "i2c.h"
 
 static TaskHandle_t IMU_task_handle = NULL; //for the ISR
 
@@ -22,17 +21,19 @@ void IMU_task(void *parameters) {
 	uint8_t consecutive_empty_reads = 0; //how many reads in a row resulted in no data
 
 	for (;;) {
+		//TODO: configure interrupt in cubemx
 		//block ourselves until interrupt or 100ms pass
 		//use pdTRUE to act as a binary semaphore as drain clears everything no need to build up multiple drains
 		ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));
+
 
 		//if not reading any data multiple times in a row then IMU might've lost power or reset, init it again
 		uint16_t words_read = IMU_drain_fifo(&imu);
 		if(words_read > 0) { consecutive_empty_reads = 0; }
 		else if(++consecutive_empty_reads >= 5){
 			uint8_t ODR_XL;
-			HAL_StatusTypeDef status = i2c_read(imu.i2c_bus, IMU_ADDRESS, 0x10, &ODR_XL, 1);
-			if(status == HAL_OK && ODR_XL != 0b01001000){
+			if (i2c_read(imu.i2c_bus, IMU_ADDRESS, 0x10, &ODR_XL, 1) == HAL_OK &&
+			    ODR_XL != 0b01001000) {
 				IMU_init(&imu);
 			}
 			consecutive_empty_reads = 0;

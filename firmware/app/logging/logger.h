@@ -82,6 +82,7 @@ void logger_start_task(void);
  * Copy a record into the message queue
  */
 bool logger_submit(const log_record_t *record);
+bool logger_submit_from_isr(const log_record_t *record, BaseType_t *higher_priority_task_woken);
 
 /**
  * Queue a stop after the records already waiting.

@@ -3,7 +3,7 @@ PROJECT_NAME           = "STM32 telemetry"
 PROJECT_BRIEF          = "Application and board support API"
 OUTPUT_DIRECTORY       = build/docs
 
-INPUT                  = firmware/app firmware/BSP firmware/README.md
+INPUT                  = firmware/app firmware/bsp firmware/README.md
 FILE_PATTERNS          = *.h *.hpp *.c *.cpp *.md
 EXCLUDE_PATTERNS = */app/README.md */app/*/README.md */bsp/README.md */bsp/*/README.md
 RECURSIVE              = YES

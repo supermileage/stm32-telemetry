@@ -1,5 +1,5 @@
 #pragma once
-#include "stm32u5xx_hal.h"
+#include "uart/uart_port.h"
 #include <stdbool.h>
 #include <stdint.h>
 
@@ -22,7 +22,7 @@ typedef struct {
  * Start before scheduling with a configured UART and verified gap (see README.md).
  * Returns false for invalid arguments or initialization failure.
  */
-bool fcc_start_task(UART_HandleTypeDef *uart, uint32_t gap_ms);
+bool fcc_start_task(uart_port_t *uart, uint32_t gap_ms);
 
 /** Copy counters and UART health from a task. Null output is ignored. */
 void fcc_get_status(fcc_status_t *out);

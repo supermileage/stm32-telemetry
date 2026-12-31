@@ -14,9 +14,9 @@ extern "C" {
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "i2c_interface.h"
+#include "i2c/i2c_bus.h"
 
-#define INA228_ADDRESS 0x40 << 1
+#define INA228_ADDRESS (0x40U << 1U)
 
 // INA228 register map (8-bit register addresses)
 #define INA228_REG_CONFIG       	0x00
@@ -46,9 +46,9 @@ void INA228_init(ina228_t *ina228);
 
 //reads current in amps
 //negative value = error
-float INA228_read_current(ina228_t *ina228);
-float INA228_read_voltage_shunt(ina228_t *ina228);
-float INA228_read_voltage_bus(ina228_t *ina228);
+HAL_StatusTypeDef INA228_read_current(ina228_t *ina228, float *result);
+HAL_StatusTypeDef INA228_read_voltage_shunt(ina228_t *ina228, float *result);
+HAL_StatusTypeDef INA228_read_voltage_bus(ina228_t *ina228, float *result);
 
 #ifdef __cplusplus
 }

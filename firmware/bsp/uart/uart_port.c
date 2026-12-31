@@ -1,32 +1,46 @@
+/**
+ * @file uart_port.c
+ * @author Kevin Ding
+ * @brief Interrupt-driven UART reception into static queues.
+ */
+
 #include "uart_port.h"
 #include "usart.h"
+#include "FreeRTOS.h"
+#include "queue.h"
 #include "task.h"
 
 _Static_assert(USE_HAL_UART_REGISTER_CALLBACKS == 0U,
                "uart_port owns the project's global HAL UART RX callbacks.");
 
-typedef struct {
+enum { UART_PORT_RX_BUFFER_SIZE = 256U };
+
+struct uart_port {
     UART_HandleTypeDef *handle;
     IRQn_Type irq;
-    uart_port_t *port;
-} uart_binding_t;
 
-/* UART bindings are set during startup and stay fixed until reboot. */
-static uart_binding_t bindings[] = {
-    {&huart1, USART1_IRQn, NULL},
-    {&huart3, USART3_IRQn, NULL},
-    {&huart4, UART4_IRQn, NULL},
-    {&hlpuart1, LPUART1_IRQn, NULL}
+    StaticQueue_t rx_control;
+    uint8_t rx_storage[UART_PORT_RX_BUFFER_SIZE * sizeof(uart_rx_byte_t)];
+    QueueHandle_t rx_queue;
+    uint8_t rx_byte;
+
+    // The interrupt updates these values. Tasks read them in short critical sections.
+    volatile bool rx_active;
+    volatile uint32_t rx_dropped_bytes;
+    volatile uint32_t rx_errors;
 };
 
-static uart_binding_t *binding_for(UART_HandleTypeDef *handle)
-{
-    for (size_t i = 0U; i < sizeof(bindings) / sizeof(bindings[0]); ++i) {
-        if (bindings[i].handle == handle) {
-            return &bindings[i];
-        }
-    }
+uart_port_t usart3_port;
+uart_port_t lpuart1_port;
 
+static uart_port_t *port_for_handle(const UART_HandleTypeDef *handle)
+{
+    if (handle == usart3_port.handle) {
+        return &usart3_port;
+    }
+    if (handle == lpuart1_port.handle) {
+        return &lpuart1_port;
+    }
     return NULL;
 }
 
@@ -35,24 +49,31 @@ static bool is_task_context(void)
     return __get_IPSR() == 0U && xTaskGetSchedulerState() == taskSCHEDULER_RUNNING;
 }
 
-bool uart_port_init(uart_port_t *port, UART_HandleTypeDef *handle)
+bool uart_port_init(uart_port_t *port)
 {
-    if (__get_IPSR() != 0U || xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED ||
-        port == NULL || handle == NULL) {
+    if (port == NULL || __get_IPSR() != 0U ||
+        xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED) {
         return false;
     }
-
     if (port->rx_queue != NULL) {
-        return port->handle == handle;
+        return true;
     }
 
-    uart_binding_t *binding = binding_for(handle);
-    if (binding == NULL || binding->port != NULL || handle->Instance == NULL ||
-        handle->gState != HAL_UART_STATE_READY || handle->RxState != HAL_UART_STATE_READY) {
+    // Bind during startup so the queue storage stays zero-initialized in RAM.
+    if (port == &usart3_port) {
+        port->handle = &huart3;
+        port->irq = USART3_IRQn;
+    } else if (port == &lpuart1_port) {
+        port->handle = &hlpuart1;
+        port->irq = LPUART1_IRQn;
+    } else {
         return false;
     }
 
-    if (handle->Init.WordLength != UART_WORDLENGTH_8B ||
+    const UART_HandleTypeDef *handle = port->handle;
+    if (handle->Instance == NULL || handle->gState != HAL_UART_STATE_READY ||
+        handle->RxState != HAL_UART_STATE_READY || (handle->Init.Mode & UART_MODE_RX) == 0U ||
+        handle->Init.WordLength != UART_WORDLENGTH_8B ||
         handle->Init.Parity != UART_PARITY_NONE || handle->FifoMode != UART_FIFOMODE_DISABLE) {
         return false;
     }
@@ -60,31 +81,16 @@ bool uart_port_init(uart_port_t *port, UART_HandleTypeDef *handle)
     /* All implemented priority bits must be preemption bits, as HAL_Init sets. */
     configASSERT(NVIC_GetPriorityGrouping() == NVIC_PRIORITYGROUP_4);
 
-    QueueHandle_t queue = xQueueCreateStatic(UART_PORT_RX_BUFFER_SIZE,
+    port->rx_queue = xQueueCreateStatic(UART_PORT_RX_BUFFER_SIZE,
         sizeof(uart_rx_byte_t), port->rx_storage, &port->rx_control);
-    SemaphoreHandle_t mutex = xSemaphoreCreateMutexStatic(&port->tx_mutex_storage);
-    if (queue == NULL || mutex == NULL) {
-        return false;
-    }
-
-    port->handle = handle;
-    port->rx_queue = queue;
-    port->tx_mutex = mutex;
-    binding->port = port;
-
-    return true;
+    return port->rx_queue != NULL;
 }
 
 bool uart_port_start_rx(uart_port_t *port)
 {
     if (!is_task_context() || port == NULL || port->rx_queue == NULL ||
-        (port->handle->Init.Mode & UART_MODE_RX) == 0U) {
-        return false;
-    }
-
-    const uart_binding_t *binding = binding_for(port->handle);
-    if (binding == NULL || NVIC_GetEnableIRQ(binding->irq) == 0U ||
-        NVIC_GetPriority(binding->irq) < configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY) {
+        NVIC_GetEnableIRQ(port->irq) == 0U ||
+        NVIC_GetPriority(port->irq) < configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY) {
         return false;
     }
 
@@ -105,13 +111,14 @@ bool uart_port_start_rx(uart_port_t *port)
 }
 
 size_t uart_port_read(uart_port_t *port, uint8_t *destination, size_t capacity,
-                     TickType_t timeout_ticks)
+                     uint32_t timeout_ms)
 {
     if (!is_task_context() || port == NULL || port->rx_queue == NULL ||
         destination == NULL || capacity == 0U) {
         return 0U;
     }
 
+    TickType_t timeout_ticks = pdMS_TO_TICKS(timeout_ms);
     size_t count = 0U;
     uart_rx_byte_t received;
     while (count < capacity &&
@@ -121,14 +128,15 @@ size_t uart_port_read(uart_port_t *port, uint8_t *destination, size_t capacity,
     return count;
 }
 
-size_t uart_port_read_timed(uart_port_t *port, uart_rx_byte_t *destination,
-                           size_t capacity, TickType_t timeout_ticks)
+size_t uart_port_read_timestamped(uart_port_t *port, uart_rx_byte_t *destination,
+                                 size_t capacity, uint32_t timeout_ms)
 {
     if (!is_task_context() || port == NULL || port->rx_queue == NULL ||
         destination == NULL || capacity == 0U) {
         return 0U;
     }
 
+    TickType_t timeout_ticks = pdMS_TO_TICKS(timeout_ms);
     size_t count = 0U;
     while (count < capacity &&
            xQueueReceive(port->rx_queue, &destination[count],
@@ -138,25 +146,7 @@ size_t uart_port_read_timed(uart_port_t *port, uart_rx_byte_t *destination,
     return count;
 }
 
-bool uart_port_write(uart_port_t *port, const uint8_t *data, uint16_t length,
-                     TickType_t wait_ticks, uint32_t timeout_ms)
-{
-    if (!is_task_context() || port == NULL || port->tx_mutex == NULL ||
-        data == NULL || length == 0U || (port->handle->Init.Mode & UART_MODE_TX) == 0U) {
-        return false;
-    }
-
-    if (xSemaphoreTake(port->tx_mutex, wait_ticks) != pdTRUE) {
-        return false;
-    }
-
-    bool written = HAL_UART_Transmit(port->handle, data, length, timeout_ms) == HAL_OK;
-    (void)xSemaphoreGive(port->tx_mutex);
-
-    return written;
-}
-
-uart_rx_status_t uart_port_rx_status(const uart_port_t *port)
+uart_rx_status_t uart_port_get_rx_status(const uart_port_t *port)
 {
     uart_rx_status_t status = {0};
 
@@ -175,12 +165,10 @@ uart_rx_status_t uart_port_rx_status(const uart_port_t *port)
 
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *handle)
 {
-    const uart_binding_t *binding = binding_for(handle);
-    if (binding == NULL || binding->port == NULL || !binding->port->rx_active) {
+    uart_port_t *port = port_for_handle(handle);
+    if (port == NULL || !port->rx_active) {
         return;
     }
-
-    uart_port_t *port = binding->port;
 
     /* HAL may report completion before its error callback. Rearming here would
      * clear ErrorCode and hide the error. Leave recovery to ErrorCallback. */
@@ -207,12 +195,11 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *handle)
 
 void HAL_UART_ErrorCallback(UART_HandleTypeDef *handle)
 {
-    const uart_binding_t *binding = binding_for(handle);
-    if (binding == NULL || binding->port == NULL || !binding->port->rx_active) {
+    uart_port_t *port = port_for_handle(handle);
+    if (port == NULL || !port->rx_active) {
         return;
     }
 
-    uart_port_t *port = binding->port;
     ++port->rx_errors;
 
     /* HAL clears the hardware error flags. Restart reception only if HAL stopped

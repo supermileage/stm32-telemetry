@@ -5,14 +5,15 @@
  *      Author: Faysal
  */
 
-#include "flowmeter_task.h"
+#include "current_sensor_task.h"
 #include "ina228.h"
-#include "i2c.h"
 #include "FreeRTOS.h"
 #include "task.h"
 #include "logging/logger.h"
 
 #include <stdio.h>
+
+char buf[32];
 
 char* u64_str(uint64_t val, char* buf) {
     char* p = buf + 20;
@@ -23,10 +24,6 @@ char* u64_str(uint64_t val, char* buf) {
     } while (val > 0);
     return p;
 }
-
-// Usage:
-char buf[32];
-
 
 void FlowMeter_task(void *parameters) {
 	//device specific parameters
@@ -47,17 +44,19 @@ void FlowMeter_task(void *parameters) {
 		//use pdTRUE to act as a binary semaphore as drain clears everything no need to build up multiple drains
 		ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));
 
-		float current_a = INA228_read_current(&ina228);
-		float voltage_bus_v = INA228_read_voltage_bus(&ina228);
-		if(current_a < -9000.0 || voltage_bus_v < -9000.0){
+		float current, bus_voltage;
+
+		HAL_StatusTypeDef status_current = INA228_read_current(&ina228, &current);
+		HAL_StatusTypeDef status_voltage = INA228_read_voltage_bus(&ina228, &bus_voltage);
+		if(status_current != HAL_OK || status_voltage != HAL_OK){
 			printf("Error with reading flow sensor\r\n");
 			//restart sensor/handle error
 		}else{
-			printf("Current is %fA\r\n", current_a);
-			printf("Voltage (bus) is %fV\r\n", voltage_bus_v);
+			printf("Current is %fA\r\n", current);
+			printf("Voltage (bus) is %fV\r\n", bus_voltage);
 			flowmeter_data_t flowmeter_data;
-			flowmeter_data.current_a = current_a;
-			flowmeter_data.voltage_bus_v = voltage_bus_v;
+			flowmeter_data.current_a = current;
+			flowmeter_data.voltage_bus_v = bus_voltage;
 
 			log_record_t record;
 			record.timestamp = sample_clock_now();

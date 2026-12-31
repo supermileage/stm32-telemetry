@@ -12,7 +12,7 @@
 #include "log.h"
 #include "main.h"
 #include "i2c.h"
-#include "util.h"
+#include "utils.h"
 
 //use int32_t for gyroscope, 16 bits maxes out at 57 degrees per second
 static void decode_xyz(const uint8_t *data, double scale, xyz_t *out) {

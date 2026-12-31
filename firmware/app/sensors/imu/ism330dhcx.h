@@ -8,14 +8,16 @@
 #ifndef APP_DRIVERS_ISM330DHCX_H_
 #define APP_DRIVERS_ISM330DHCX_H_
 
+#pragma once
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 #include <stdint.h>
-#include "i2c_interface.h"
+#include "i2c/i2c_bus.h"
 
-#define IMU_ADDRESS 0b11010110
+#define IMU_ADDRESS (0b1101011 << 1U)
 
 #define CHUNK 32	//max 256 or else can have high and low byte mismatch
 #define BYTES_PER_WORD 7
@@ -35,11 +37,18 @@ typedef struct{
 	int32_t x, y, z;
 } xyz_t;
 
+#define IMU_FIFO_TAG_LIST(X) \
+	X(GYROSCOPE, 0x01) \
+	X(ACCELEROMETER, 0x02) \
+	X(TIMESTAMP, 0x04)
+
 typedef enum {
-	GYROSCOPE = 0x01,
-	ACCELEROMETER = 0x02,
-	TIMESTAMP = 0x04
+	#define AS_ENUM(name, value) name = (value),
+	IMU_FIFO_TAG_LIST(AS_ENUM)
+	#undef AS_ENUM
 } IMU_FIFO_TAG;
+
+const char* IMU_fifo_tag_name(IMU_FIFO_TAG tag);
 
 typedef struct{
 	uint32_t ticks;
