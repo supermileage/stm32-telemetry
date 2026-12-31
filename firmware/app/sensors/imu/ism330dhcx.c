@@ -20,6 +20,16 @@ static void decode_xyz(const uint8_t *data, double scale, xyz_t *out) {
 	out->z = (int16_t) combine_u8_to_u16(data[5], data[4]) * scale;
 }
 
+// Get the tag name as a string
+const char* IMU_fifo_tag_name(IMU_FIFO_TAG tag) {
+	switch (tag) {
+		#define AS_NAME(name, value) case name: return #name;
+		IMU_FIFO_TAG_LIST(AS_NAME)
+		#undef AS_NAME
+		default: return "UNKNOWN type";
+	}
+}
+
 void IMU_init(imu_t *imu) {
 	TickType_t boot_time = 0;
 	vTaskDelayUntil(&boot_time, pdMS_TO_TICKS(STARTUP_MS)); //allow time for IMU to start

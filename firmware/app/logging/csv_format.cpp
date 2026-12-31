@@ -87,29 +87,15 @@ int imu_csv_format(const log_record_t *record, char *out, size_t capacity){
     }
 
     const imu_data_t &data = record->data.imu;
-    uint32_t ticks = data.ticks;
-    double time = data.time;
-    const char *type;
-    switch (data.type) {
-    	case GYROSCOPE:
-    		type = "GYROSCOPE";
-    		break;
-    	case ACCELEROMETER:
-    		type = "ACCELEROMETER";
-    		break;
-    	case TIMESTAMP:
-    		type = "TIMESTAMP";
-    		break;
-    	default:
-    		type = "UNKNOWN type";
-    		break;
-    }
-    uint8_t timeslot = data.timeslot;
-    int32_t x = data.data.x;
-    int32_t y = data.data.y;
-    int32_t z = data.data.z;
 
-    int length = snprintf(out + prefix, capacity - (size_t)prefix, ",%lu, %f, %s, %d, %ld, %ld, %ld", (unsigned long)ticks, time, type, timeslot, (long)x, (long)y, (long)z);
+    int length = snprintf(out + prefix, capacity - (size_t)prefix, ",%lu, %f, %s, %d, %ld, %ld, %ld",
+    		(unsigned long)data.ticks,
+			data.time,
+			IMU_fifo_tag_name(data.type),
+			data.timeslot,
+			(long)data.data.x,
+			(long)data.data.y,
+			(long)data.data.z);
     return length >= 0 && (size_t)length < capacity - (size_t)prefix ? prefix + length : -1;
 }
 
