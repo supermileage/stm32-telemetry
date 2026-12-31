@@ -110,37 +110,29 @@ int bms_csv_format(const log_record_t *record, char *out, size_t capacity){
     }
 
     const bms_status_t &status = record->data.bms.bms_status;
-    bool discharge_enabled = status.discharge_enabled;
-    bool charge_enabled = status.charge_enabled;
-    uint8_t fault_id = status.fault;
-
     const bms_pack_t &pack = record->data.bms.bms_pack;
-    float state_of_charge = pack.state_of_charge;
-    float voltage = pack.voltage;
-    float current = pack.current;
-
     const bms_cell_t &cell = record->data.bms.bms_cell;
-    float voltage_min = cell.voltage_min;
-    float voltage_max = cell.voltage_max;
-    float voltage_avg = cell.voltage_avg;
-
     const bms_temperature_t &temperature = record->data.bms.bms_temperature;
-	uint8_t temperature_min = temperature.temperature_min;
-	uint8_t temperature_max = temperature.temperature_max;
-	uint8_t temperature_avg = temperature.temperature_avg;
-	uint8_t bms_temperature = temperature.bms_temperature;
 
 	const bms_stats_t &stats = record->data.bms.bms_stats;
-	uint32_t incomplete_messages = stats.incomplete_messages;
-	uint32_t logger_queue_full = stats.logger_queue_full;
 
     int length = snprintf(out + prefix, capacity - (size_t)prefix,
 					",%s,%s,%u,%f,%f,%f,%f,%f,%f,%u,%u,%u,%u,%lu,%lu",
-					discharge_enabled ? "true" : "false", charge_enabled ? "true" : "false", fault_id,
-					state_of_charge, voltage, current,
-					voltage_min, voltage_max, voltage_avg,
-					temperature_min, temperature_max, temperature_avg, bms_temperature,
-					(unsigned long) incomplete_messages, (unsigned long) logger_queue_full
+					status.discharge_enabled ? "true" : "false",
+					status.charge_enabled ? "true" : "false",
+					status.fault,
+					pack.state_of_charge,
+					pack.voltage,
+					pack.current,
+					cell.voltage_min,
+					cell.voltage_max,
+					cell.voltage_avg,
+					temperature.temperature_min,
+					temperature.temperature_max,
+					temperature.temperature_avg,
+					temperature.bms_temperature,
+					(unsigned long) stats.incomplete_messages,
+					(unsigned long) stats.logger_queue_full
 				);
     return length >= 0 && (size_t)length < capacity - (size_t)prefix ? prefix + length : -1;
 }
