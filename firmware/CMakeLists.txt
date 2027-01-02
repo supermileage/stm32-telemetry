@@ -19,7 +19,7 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 # Set the project name
-set(CMAKE_PROJECT_NAME stm32_telemetry)
+set(CMAKE_PROJECT_NAME telemetry)
 
 # Enable compile command to ease indexing with e.g. clangd
 set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
@@ -44,12 +44,52 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user sources here
+    #main
+    app/app.cpp
+
+    #logging
+    app/logging/csv_file.cpp
+    app/logging/csv_format.cpp
+    app/logging/logger.cpp
+    app/logging/logging_control.cpp
+
+    #sensors
+    app/sensors/fc_controller/fcc_parser.cpp
+    app/sensors/fc_controller/fcc_task.cpp
+
+    app/sensors/fc_current_sensor/current_sensor_task.c
+    app/sensors/fc_current_sensor/ina228.c
+
+    app/sensors/gnss/gnss_parser.cpp
+    app/sensors/gnss/gnss_task.cpp
+
+    app/sensors/imu/imu_task.c
+    app/sensors/imu/ism330dhcx.c
+
+    app/sensors/urban_bms/orion_bms.c
+
+    #storage
+    app/storage/storage.cpp
+
+    #time
+    app/time/sample_clock.cpp
+
+    #misc
+    app/exti.c
+
+    #bsp
+    bsp/can/can.c
+    bsp/i2c/i2c_bus.c
+    bsp/sd/sd_spi.c
+    bsp/uart/uart_port.c
 )
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined include paths
+    app
+    app/sensors
+
+    bsp
 )
 
 # Add project symbols (macros)
@@ -65,4 +105,31 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     stm32cubemx
 
     # Add user defined libraries
+    can_common
+    fatfs
+    minmea
 )
+
+# Targets for libraries
+
+#can common
+add_library(can_common INTERFACE)
+target_include_directories(can_common INTERFACE ${CMAKE_SOURCE_DIR}/../lib/can-common/src)
+
+#fatfs
+add_library(fatfs STATIC
+    ${CMAKE_SOURCE_DIR}/../lib/fatfs/source/ff.c
+    ${CMAKE_SOURCE_DIR}/../lib/fatfs/source/ffunicode.c
+)
+target_include_directories(fatfs PUBLIC
+    ${CMAKE_SOURCE_DIR}/../lib/fatfs/source
+    ${CMAKE_SOURCE_DIR}/config
+)
+
+#libraries which have their own cmake
+
+#minmea
+set(MINMEA_ENABLE_TESTING OFF CACHE BOOL "" FORCE) #force testing off so we don't need to download testing packges
+add_subdirectory(${CMAKE_SOURCE_DIR}/../lib/minmea ${CMAKE_BINARY_DIR}/minmea EXCLUDE_FROM_ALL)
+target_compile_definitions(minmea PRIVATE timegm=mktime) #no timegm avaialble, use this substitute as per their readme
+target_include_directories(minmea PUBLIC ${CMAKE_SOURCE_DIR}/../lib/minmea) #header files

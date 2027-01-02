@@ -38,5 +38,30 @@ desktop.ini
 # version.h for any project
 **/Core/Inc/version.h
 
-# Others
-.vscode/
+# CMake build output (every preset builds into build/<preset>)
+build/
+
+# Personal CMake presets (the shared ones are in CMakePresets.json)
+CMakeUserPresets.json
+
+# Editor caches
+.cache/
+compile_commands.json
+
+# VS Code: keep the shared files, ignore everything else
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# CubeMX working file and CubeIDE leftovers
+.mxproject
+Debug/
+Release/
+.settings/
+.project
+.cproject
+
+# macOS
+.DS_Store
