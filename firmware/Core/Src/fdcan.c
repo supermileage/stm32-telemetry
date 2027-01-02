@@ -63,7 +63,6 @@ void MX_FDCAN1_Init(void)
 
 }
 
-
 void HAL_FDCAN_MspInit(FDCAN_HandleTypeDef* fdcanHandle)
 {
 
