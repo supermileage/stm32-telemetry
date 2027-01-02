@@ -133,3 +133,12 @@ set(MINMEA_ENABLE_TESTING OFF CACHE BOOL "" FORCE) #force testing off so we don'
 add_subdirectory(${CMAKE_SOURCE_DIR}/../lib/minmea ${CMAKE_BINARY_DIR}/minmea EXCLUDE_FROM_ALL)
 target_compile_definitions(minmea PRIVATE timegm=mktime) #no timegm avaialble, use this substitute as per their readme
 target_include_directories(minmea PUBLIC ${CMAKE_SOURCE_DIR}/../lib/minmea) #header files
+
+# Flash using openocd
+add_custom_target(flash
+    COMMAND openocd -f ${CMAKE_SOURCE_DIR}/openocd.cfg
+        -c "program $<TARGET_FILE:${CMAKE_PROJECT_NAME}> verify reset exit"
+    USES_TERMINAL
+    VERBATIM
+)
+add_dependencies(flash ${CMAKE_PROJECT_NAME})
