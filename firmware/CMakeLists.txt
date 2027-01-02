@@ -37,6 +37,18 @@ add_executable(${CMAKE_PROJECT_NAME})
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 
+#create version.h
+set(VERSION_HEADER_DIRECTORY ${CMAKE_BINARY_DIR}/generated)
+
+add_custom_target(firmware_version
+    COMMAND ${CMAKE_COMMAND}
+            -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
+            -DOUTPUT_FILE=${VERSION_HEADER_DIRECTORY}/version.h
+            -P ${CMAKE_SOURCE_DIR}/cmake/version-header.cmake
+    BYPRODUCTS ${VERSION_HEADER_DIRECTORY}/version.h
+    VERBATIM
+)
+
 # Link directories setup
 target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined library search paths
@@ -84,12 +96,16 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     bsp/uart/uart_port.c
 )
 
+
+
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     app
     app/sensors
 
     bsp
+
+    ${VERSION_HEADER_DIRECTORY}
 )
 
 # Add project symbols (macros)
@@ -108,6 +124,10 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
     can_common
     fatfs
     minmea
+)
+
+add_dependencies(${CMAKE_PROJECT_NAME} 
+    firmware_version
 )
 
 # Targets for libraries
@@ -142,3 +162,22 @@ add_custom_target(flash
     VERBATIM
 )
 add_dependencies(flash ${CMAKE_PROJECT_NAME})
+
+#create bin after building
+add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
+    COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:${CMAKE_PROJECT_NAME}> ${CMAKE_PROJECT_NAME}.bin
+    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${CMAKE_PROJECT_NAME}>
+)
+
+#name release builds with the version name
+if(CMAKE_BUILD_TYPE STREQUAL "Release")
+    add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
+        COMMAND ${CMAKE_COMMAND}
+                -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
+                -DFIRMWARE_NAME=${CMAKE_PROJECT_NAME}
+                -DBINARY_FILE=${CMAKE_BINARY_DIR}/${CMAKE_PROJECT_NAME}.bin
+                -DOUTPUT_DIRECTORY=${CMAKE_SOURCE_DIR}/releases
+                -P ${CMAKE_SOURCE_DIR}/cmake/name_release.cmake
+        VERBATIM
+    )
+endif()

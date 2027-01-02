@@ -40,6 +40,7 @@ desktop.ini
 
 # CMake build output (every preset builds into build/<preset>)
 build/
+releases/
 
 # Personal CMake presets (the shared ones are in CMakePresets.json)
 CMakeUserPresets.json

@@ -1,0 +1,7 @@
+execute_process(
+    COMMAND git describe --tags --dirty --always
+    WORKING_DIRECTORY ${SOURCE_DIR}
+    OUTPUT_VARIABLE FW_VERSION
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+)
