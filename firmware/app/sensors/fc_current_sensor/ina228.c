@@ -72,6 +72,7 @@ static HAL_StatusTypeDef read_value(ina228_t *ina228, uint8_t register_address, 
 	int32_t value = sign_extend_20_to_32(combined);
 
 	*result = (float) value * conversion_factor;
+    return HAL_OK;
 }
 
 //reads current in amps

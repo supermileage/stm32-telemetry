@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 #include "urban_bms/orion_bms.h"
-#include "stm32u5xx_hal.h"
+#include "assert.h"
 
 // define function pointer type
 typedef void (*can_receive_callback_t)(uint32_t can_frame_id, const uint8_t *data, BaseType_t *higher_priority_task_woken);
