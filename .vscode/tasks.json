@@ -1,0 +1,12 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+        {
+            "type": "cmake",
+            "label": "CMake: flash",
+            "detail": "Flash using openocd",
+            "command": "build",
+            "targets": ["flash"]
+        }
+    ]
+}

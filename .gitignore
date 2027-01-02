@@ -54,6 +54,7 @@ compile_commands.json
 !.vscode/tasks.json
 !.vscode/settings.json
 !.vscode/extensions.json
+!.vscode/cxx-header.code-snippets
 
 # CubeMX working file and CubeIDE leftovers
 .mxproject

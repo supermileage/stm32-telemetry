@@ -1,0 +1,7 @@
+{
+    "cmake.sourceDirectory": "${workspaceFolder}/firmware",
+    "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools", //get include paths from cmake for ide to see definitions
+    "C_Cpp.debugShortcut": false, //remove run/debug button in .c files
+    "path-autocomplete.triggerOutsideStrings": true,
+    "path-autocomplete.extensionOnImport": true    
+}

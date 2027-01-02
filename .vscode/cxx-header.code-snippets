@@ -1,0 +1,22 @@
+{
+    // Type "header" to get header template
+    "C header": {
+      "scope": "c,cpp",
+      "prefix": "header",
+      "body": [
+        "#pragma once",
+        "",
+        "#ifdef __cplusplus",
+        "extern \"C\" {",
+        "#endif",
+        "",
+        "$0",
+        "",
+        "#ifdef __cplusplus",
+        "}",
+        "#endif",
+        ""
+      ],
+      "description": "Header with include guard and C++ linkage guard"
+    }
+  }
