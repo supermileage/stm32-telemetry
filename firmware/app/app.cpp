@@ -5,12 +5,12 @@
 #include "i2c/i2c_bus.h"
 #include "uart/uart_port.h"
 #include "logging/logger.h"
-#include "sensors/gnss/gnss_task.h"
-#include "sensors/fc_controller/fcc_task.hpp"
-#include "sensors/fc_controller/fcc_protocol.hpp"
-#include "sensors/imu/imu_task.h"
+#include "gnss/gnss_task.h"
+#include "fc_controller/fcc_task.hpp"
+#include "fc_controller/fcc_protocol.hpp"
+#include "imu/imu_task.h"
 #include "can/can.h"
-#include "sensors/fc_current_sensor/current_sensor_task.h"
+#include "fc_current_sensor/current_sensor_task.h"
 
 void app_init(void) {
 	//one time
